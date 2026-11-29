@@ -1358,6 +1358,13 @@
     $('#exportBtn').addEventListener('click', exportCsv);
     $('#tourBtn').addEventListener('click', startTour);
 
+    // --- First-run welcome: the same two starters, shown only while the heap
+    //     is empty (purely additive; the toolbar buttons above still work) ---
+    var demoEmpty = $('#demoEmptyBtn');
+    if (demoEmpty) demoEmpty.addEventListener('click', loadDemo);
+    var tourEmpty = $('#tourEmptyBtn');
+    if (tourEmpty) tourEmpty.addEventListener('click', startTour);
+
     // --- FIFO comparison toggle ---
     $('#fifoToggle').addEventListener('change', function () { toggleFifo(this.checked); });
 

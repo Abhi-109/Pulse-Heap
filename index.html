@@ -40,7 +40,8 @@
   </p>
 
   <!-- ================================================================
-       Overview strip: live numbers + triage distribution
+       Overview strip: four live numbers (the triage mix now lives in
+       the waiting-list panel header)
        ================================================================ -->
   <section class="stats" aria-label="Live overview">
     <div class="stat">
@@ -59,86 +60,106 @@
       <small class="stat-note">sent to the ward</small>
     </div>
     <div class="stat">
-      <span class="stat-label">Work done</span>
+      <span class="stat-label">
+        Work done
+        <span class="glossary info" tabindex="0"
+              data-tip="Comparisons: how many pairs of patients the heap looked at. Swaps: how many times two patients traded places. A heap only walks one path, so both stay small.">?</span>
+      </span>
       <strong class="stat-value stat-value--work" id="statOps">
         <span id="statCompares">0</span><small>cmp</small>
         <span id="statSwaps">0</span><small>swap</small>
       </strong>
-      <small class="stat-note">comparisons / swaps</small>
-    </div>
-    <div class="dist-wrap">
-      <div class="dist" id="distBar" role="img" aria-label="Triage level distribution"></div>
-      <ul class="dist-legend" aria-label="Triage level counts">
-        <li class="lv1"><i></i>1 Critical <b id="distLv1">0</b></li>
-        <li class="lv2"><i></i>2 Emergent <b id="distLv2">0</b></li>
-        <li class="lv3"><i></i>3 Urgent <b id="distLv3">0</b></li>
-        <li class="lv4"><i></i>4 Less urgent <b id="distLv4">0</b></li>
-        <li class="lv5"><i></i>5 Non-urgent <b id="distLv5">0</b></li>
-      </ul>
+      <small class="stat-note">comparisons &middot; swaps of the heap</small>
     </div>
   </section>
 
   <!-- ================================================================
-       Toolbar: demo data, undo, export, FIFO comparison, step-by-step,
-                tour, speed, step scrubber
+       Toolbar: three everyday actions, plus a collapsible group for
+       the learning tools and a "?" popover for keyboard shortcuts
        ================================================================ -->
   <section class="toolbar" aria-label="Simulation controls">
     <div class="toolbar-row">
-      <button type="button" class="btn" id="demoBtn">Load demo patients</button>
+      <div class="toolbar-main">
+        <button type="button" class="btn btn--primary" id="demoBtn">Load demo patients</button>
+        <button type="button" class="btn btn--ghost" id="resetBtn">Clear all</button>
+        <button type="button" class="btn btn--ghost" id="tourBtn">Take the tour</button>
+        <button type="button" class="btn btn--primary btn--small" id="nextStepBtn" hidden>Next step &rsaquo;</button>
+      </div>
 
-      <button type="button" class="btn btn--ghost" id="undoBtn" disabled>Undo</button>
+      <div class="toolbar-tools">
+        <details class="learn">
+          <summary class="learn-summary">
+            Learning tools
+            <span class="chev" aria-hidden="true"></span>
+          </summary>
+          <div class="learn-body">
+            <label class="switch">
+              <input type="checkbox" id="stepToggle" />
+              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+              <span class="switch-label">Step-by-step</span>
+            </label>
 
-      <button type="button" class="btn btn--ghost" id="exportBtn">Export CSV</button>
+            <label class="switch">
+              <input type="checkbox" id="fifoToggle" />
+              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+              <span class="switch-label">Compare with FIFO</span>
+            </label>
 
-      <button type="button" class="btn btn--ghost" id="resetBtn">Clear all</button>
+            <label class="speed">
+              <span class="speed-label">Animation speed</span>
+              <input type="range" id="speedRange" min="0.5" max="2.5" step="0.5" value="1" />
+              <output id="speedValue" for="speedRange">1&times;</output>
+            </label>
 
-      <label class="switch">
-        <input type="checkbox" id="fifoToggle" />
-        <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
-        <span class="switch-label">Compare with FIFO</span>
-      </label>
+            <!-- Step scrubber: drag to jump to any step of a paused operation -->
+            <div class="scrub" id="scrubRow" hidden>
+              <label for="scrubRange">Step</label>
+              <input type="range" id="scrubRange" min="0" max="0" step="1" value="0" />
+              <output id="scrubValue" for="scrubRange">0 / 0</output>
+            </div>
+          </div>
+        </details>
 
-      <label class="switch">
-        <input type="checkbox" id="stepToggle" />
-        <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
-        <span class="switch-label">Step-by-step</span>
-      </label>
-
-      <button type="button" class="btn btn--primary" id="nextStepBtn" hidden>Next step &rsaquo;</button>
-
-      <button type="button" class="btn btn--ghost" id="tourBtn">Take the tour</button>
-
-      <label class="speed">
-        <span class="speed-label">Animation speed</span>
-        <input type="range" id="speedRange" min="0.5" max="2.5" step="0.5" value="1" />
-        <output id="speedValue" for="speedRange">1&times;</output>
-      </label>
+        <details class="pop">
+          <summary class="icon-btn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">?</summary>
+          <div class="pop-body">
+            <p class="pop-title">Keyboard shortcuts</p>
+            <p class="shortcuts">
+              <kbd>D</kbd> demo &middot; <kbd>T</kbd> treat &middot; <kbd>U</kbd> undo &middot;
+              <kbd>E</kbd> export &middot; <kbd>F</kbd> FIFO &middot; <kbd>S</kbd> step mode &middot;
+              <kbd>/</kbd> search &middot; <kbd>?</kbd> tour
+            </p>
+          </div>
+        </details>
+      </div>
     </div>
 
     <!-- Text line describing the current swap / comparison -->
     <p class="step-line" id="stepText" aria-live="polite">
       Step descriptions appear here while a patient is registered or treated.
     </p>
-
-    <!-- Step scrubber: drag to jump to any step of a paused operation -->
-    <div class="scrub" id="scrubRow" hidden>
-      <label for="scrubRange">Step</label>
-      <input type="range" id="scrubRange" min="0" max="0" step="1" value="0" />
-      <output id="scrubValue" for="scrubRange">0 / 0</output>
-    </div>
-
-    <p class="shortcuts">
-      Shortcuts:
-      <kbd>D</kbd> demo &middot; <kbd>T</kbd> treat &middot; <kbd>U</kbd> undo &middot;
-      <kbd>E</kbd> export &middot; <kbd>F</kbd> FIFO &middot; <kbd>S</kbd> step mode &middot;
-      <kbd>/</kbd> search &middot; <kbd>?</kbd> tour
-    </p>
   </section>
 
   <!-- ================================================================
-       Main layout: three panels
+       Main layout: welcome (first run only) + three panels
        ================================================================ -->
   <main class="layout">
+
+    <!-- ---------- First-run empty state (shown while the heap is empty) ---------- -->
+    <section class="welcome" aria-labelledby="welcomeTitle">
+      <img class="welcome-mark" src="static/logo.svg" alt="" width="52" height="52" />
+      <div class="welcome-text">
+        <h2 id="welcomeTitle">A calm, empty emergency room</h2>
+        <p>
+          Load ten made-up patients to see how a min-heap keeps the sickest person
+          at the front of the queue — or register your own below.
+        </p>
+      </div>
+      <div class="welcome-actions">
+        <button type="button" class="btn btn--primary btn--lg" id="demoEmptyBtn">Load demo patients</button>
+        <button type="button" class="btn btn--ghost" id="tourEmptyBtn">Take the tour</button>
+      </div>
+    </section>
 
     <!-- ---------- Panel 1: register a patient ---------- -->
     <section class="panel" id="registerPanel" aria-labelledby="regTitle">
@@ -192,10 +213,18 @@
             <span class="tl lv3"><input type="radio" name="level" id="lv3" value="3" />
               <label for="lv3"><b>3</b><small>Urgent</small></label></span>
             <span class="tl lv4"><input type="radio" name="level" id="lv4" value="4" />
-              <label for="lv4"><b>4</b><small>Less urg.</small></label></span>
+              <label for="lv4"><b>4</b><small>Less urgent</small></label></span>
             <span class="tl lv5"><input type="radio" name="level" id="lv5" value="5" />
-              <label for="lv5"><b>5</b><small>Non-urg.</small></label></span>
+              <label for="lv5"><b>5</b><small>Non-urgent</small></label></span>
           </div>
+          <p class="triage-desc">
+            <span class="td td0">Pick the level that matches how urgently this patient needs care.</span>
+            <span class="td td1"><b>Level 1 &middot; Critical</b> — life-threatening, see this patient now.</span>
+            <span class="td td2"><b>Level 2 &middot; Emergent</b> — high risk, should not wait long.</span>
+            <span class="td td3"><b>Level 3 &middot; Urgent</b> — needs care soon, can wait a short while.</span>
+            <span class="td td4"><b>Level 4 &middot; Less urgent</b> — stable, can wait longer.</span>
+            <span class="td td5"><b>Level 5 &middot; Non-urgent</b> — minor problem, safe to wait the longest.</span>
+          </p>
           <p class="field-error" id="errLevel" role="alert"></p>
         </fieldset>
 
@@ -211,8 +240,21 @@
         <h2 id="waitTitle">2 &middot; Waiting list</h2>
         <div class="panel-head-actions">
           <span class="count" id="waitCount" aria-label="Patients waiting">0</span>
+          <button type="button" class="btn btn--ghost btn--small" id="undoBtn" disabled>Undo</button>
+          <button type="button" class="btn btn--ghost btn--small" id="exportBtn">Export CSV</button>
           <button type="button" class="btn btn--primary" id="treatBtn">Treat next</button>
         </div>
+      </div>
+
+      <div class="dist-wrap">
+        <div class="dist" id="distBar" role="img" aria-label="Triage level distribution"></div>
+        <ul class="dist-legend" aria-label="Triage level counts">
+          <li class="lv1"><i></i>1 Critical <b id="distLv1">0</b></li>
+          <li class="lv2"><i></i>2 Emergent <b id="distLv2">0</b></li>
+          <li class="lv3"><i></i>3 Urgent <b id="distLv3">0</b></li>
+          <li class="lv4"><i></i>4 Less urgent <b id="distLv4">0</b></li>
+          <li class="lv5"><i></i>5 Non-urgent <b id="distLv5">0</b></li>
+        </ul>
       </div>
 
       <p class="wait-note">
@@ -259,7 +301,7 @@
             <!-- Soft shadow under every node, so the graph reads as layered -->
             <filter id="nodeShadow" x="-60%" y="-60%" width="220%" height="220%">
               <feDropShadow dx="0" dy="2" stdDeviation="2.4"
-                            flood-color="#0f172a" flood-opacity="0.18" />
+                            flood-color="#3a4250" flood-opacity="0.16" />
             </filter>
           </defs>
           <g id="guideLayer"></g>
@@ -271,6 +313,8 @@
           <p class="empty-hint">Registered patients appear here as a binary tree.</p>
         </div>
       </div>
+
+      <p class="tree-hint">Scroll the diagram sideways to see the whole tree.</p>
 
       <h3 class="array-title">Array form of the heap</h3>
       <ol class="heap-array" id="heapArray"></ol>
@@ -287,71 +331,77 @@
   </main>
 
   <!-- ================================================================
-       Plain-English explanation: tech stack, the idea, the data flow
+       Plain-English explanation: collapsed by default so it never
+       takes over the page
        ================================================================ -->
-  <section class="explain" aria-labelledby="explainTitle">
-    <div class="explain-head">
-      <h2 id="explainTitle">How this page works — in plain English</h2>
-      <p>No frameworks, no build step, no database. A few files that a browser already knows how to run.</p>
+  <details class="explain">
+    <summary class="explain-summary">
+      <span class="explain-summary-text">
+        <span class="explain-title">How this page works — in plain English</span>
+        <span class="explain-sub">Tech stack, the idea, and why a heap is fast. No frameworks, no build step, no database.</span>
+      </span>
+      <span class="chev" aria-hidden="true"></span>
+    </summary>
+
+    <div class="explain-body">
+      <div class="explain-grid">
+        <article class="explain-card">
+          <span class="explain-kicker">Tech stack</span>
+          <h3>HTML, CSS and JavaScript</h3>
+          <ul class="explain-list">
+            <li><b>HTML</b> — the skeleton: panels, the form and the drawing canvas.</li>
+            <li><b>CSS</b> — the paint: colours, spacing, rounded cards and the smooth motion.</li>
+            <li><b>JavaScript</b> — the brain: keeps the heap in memory and redraws the page.</li>
+          </ul>
+        </article>
+
+        <article class="explain-card">
+          <span class="explain-kicker">The idea</span>
+          <h3>A queue where the sickest is always first</h3>
+          <p>A <span class="glossary" tabindex="0" data-tip="A tree-shaped queue where every parent is at least as urgent as its children, so the root is always the highest priority item.">min-heap</span>
+            is a tree-shaped queue. The most urgent patient sits at the top,
+            so finding them is instant. Adding or removing someone only walks one root-to-leaf
+            path, which is why it stays fast — <code>O(log n)</code> — even with hundreds of patients.</p>
+          <p class="explain-rules"><b>Rule 1</b> lower triage level wins &middot;
+            <b>Rule 2</b> same level &rarr; earlier arrival wins.</p>
+        </article>
+
+        <article class="explain-card">
+          <span class="explain-kicker">One click, step by step</span>
+          <h3>From form to animation</h3>
+          <ol class="explain-steps">
+            <li>The form is checked and turned into a patient object.</li>
+            <li><code>heap.insert(patient)</code> updates the array and returns a list of steps.</li>
+            <li>The page replays those steps: compare, swap, compare…</li>
+            <li>Tree, array chips and waiting list all redraw together.</li>
+          </ol>
+        </article>
+      </div>
+
+      <div class="explain-table">
+        <h3>Why a heap beats keeping the list sorted</h3>
+        <p>n = patients waiting. A sorted array is easy to read but expensive to change;
+          the heap trades a tiny bit of reading work for much cheaper inserts and removals.</p>
+        <table class="cost">
+          <caption class="visually-hidden">Operation cost: sorted array versus min-heap</caption>
+          <thead>
+            <tr><th scope="col">Task</th><th scope="col">Sorted array</th><th scope="col">Min-heap</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">See who is next</th><td>O(1)</td><td class="win">O(1)</td></tr>
+            <tr><th scope="row">Add a patient</th><td>O(n) — shift everyone</td><td class="win">O(log n) — bubble up</td></tr>
+            <tr><th scope="row">Treat the next patient</th><td>O(n) — shift everyone</td><td class="win">O(log n) — sink down</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="explain-foot">
+        Reading the code? <code>heap.js</code> is only the data structure,
+        <code>tree.js</code> draws the picture and <code>app.js</code> is the page.
+        <code>README.md</code> has a plain-English walkthrough for teammates and viva questions.
+      </p>
     </div>
-
-    <div class="explain-grid">
-      <article class="explain-card">
-        <span class="explain-kicker">Tech stack</span>
-        <h3>HTML, CSS and JavaScript</h3>
-        <ul class="explain-list">
-          <li><b>HTML</b> — the skeleton: panels, the form and the drawing canvas.</li>
-          <li><b>CSS</b> — the paint: colours, spacing, rounded cards and the smooth motion.</li>
-          <li><b>JavaScript</b> — the brain: keeps the heap in memory and redraws the page.</li>
-        </ul>
-      </article>
-
-      <article class="explain-card">
-        <span class="explain-kicker">The idea</span>
-        <h3>A queue where the sickest is always first</h3>
-        <p>A <span class="glossary" tabindex="0" data-tip="A tree-shaped queue where every parent is at least as urgent as its children, so the root is always the highest priority item.">min-heap</span>
-          is a tree-shaped queue. The most urgent patient sits at the top,
-          so finding them is instant. Adding or removing someone only walks one root-to-leaf
-          path, which is why it stays fast — <code>O(log n)</code> — even with hundreds of patients.</p>
-        <p class="explain-rules"><b>Rule 1</b> lower triage level wins &middot;
-          <b>Rule 2</b> same level &rarr; earlier arrival wins.</p>
-      </article>
-
-      <article class="explain-card">
-        <span class="explain-kicker">One click, step by step</span>
-        <h3>From form to animation</h3>
-        <ol class="explain-steps">
-          <li>The form is checked and turned into a patient object.</li>
-          <li><code>heap.insert(patient)</code> updates the array and returns a list of steps.</li>
-          <li>The page replays those steps: compare, swap, compare…</li>
-          <li>Tree, array chips and waiting list all redraw together.</li>
-        </ol>
-      </article>
-    </div>
-
-    <div class="explain-table">
-      <h3>Why a heap beats keeping the list sorted</h3>
-      <p>n = patients waiting. A sorted array is easy to read but expensive to change;
-        the heap trades a tiny bit of reading work for much cheaper inserts and removals.</p>
-      <table class="cost">
-        <caption class="visually-hidden">Operation cost: sorted array versus min-heap</caption>
-        <thead>
-          <tr><th scope="col">Task</th><th scope="col">Sorted array</th><th scope="col">Min-heap</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">See who is next</th><td>O(1)</td><td class="win">O(1)</td></tr>
-          <tr><th scope="row">Add a patient</th><td>O(n) — shift everyone</td><td class="win">O(log n) — bubble up</td></tr>
-          <tr><th scope="row">Treat the next patient</th><td>O(n) — shift everyone</td><td class="win">O(log n) — sink down</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <p class="explain-foot">
-      Reading the code? <code>heap.js</code> is only the data structure,
-      <code>tree.js</code> draws the picture and <code>app.js</code> is the page.
-      <code>README.md</code> has a plain-English walkthrough for teammates and viva questions.
-    </p>
-  </section>
+  </details>
 
   <footer class="site-footer">
     <p><strong>PulseHeap</strong> &middot; DSA project &middot; min-heap priority queue &middot; plain HTML, CSS and JavaScript — no libraries.</p>

@@ -308,6 +308,60 @@ reproduces exactly the same heap.
 
 ---
 
+## UI and theme
+
+The page is a calm, light-first interface with a matching dark theme. Colour is
+reserved for triage levels 1–5; everything else is a warm neutral.
+
+- **Layout:** the toolbar is sticky, the heap view is the widest panel (and
+  sticks beside the waiting list on desktop), and the explainer is a collapsed
+  disclosure so it never takes over the page.
+- **Learning tools:** *Step-by-step*, *Compare with FIFO*, *Animation speed* and
+  the step scrubber live in one collapsible group. *Undo* and *Export CSV* sit
+with the waiting list, and the keyboard shortcuts are behind the **?** button.
+- **Themes:** switched with `html[data-theme="dark"]` and remembered in
+  `localStorage`. Every colour comes from a CSS custom property, so the dark
+  block only redefines tokens.
+- **Accessibility:** level numbers stay visible in every chip, node and card
+  (colour is never the only cue), hints use readable `--muted` text, focus rings
+  are 2px in the accent colour, and `prefers-reduced-motion` turns off the
+  card-rise and ring-spin animations.
+- **Responsive:** tested from 360px to wide desktop. On phones the heap diagram
+  scrolls inside its own panel rather than shrinking its labels to nothing.
+
+**Design tokens** (`style.css`, `:root` and `html[data-theme="dark"]`):
+
+| Token | Light | Dark |
+|---|---|---|
+| `--bg` | `#f5f3ee` | `#151a23` |
+| `--surface` | `#fcfbf9` | `#1d232e` |
+| `--text` | `#2b303b` | `#dfe5ee` |
+| `--muted` | `#646c7b` | `#9aa5b8` |
+| `--faint` | `#8a91a0` | `#8590a4` |
+| `--line` | `#e7e4dd` | `#2a3240` |
+| `--soft` | `#f1efea` | `#181e28` |
+| `--accent` | `#4f6b8a` | `#8fa6c4` |
+| `--accent-strong` | `#3a5270` | `#cfdaea` |
+| `--accent-soft` | `#e9eef4` | `#252e3d` |
+| `--canvas` (tree) | `#f8f6f1` | `#121820` |
+| `--lv1` | `#cf5a54` | `#e58a84` |
+| `--lv2` | `#d9803f` | `#e5a06c` |
+| `--lv3` | `#d2a23a` | `#d9bc6a` |
+| `--lv4` | `#4f9a6e` | `#7cbf96` |
+| `--lv5` | `#4f86bf` | `#7fa9d8` |
+
+### Screenshots
+
+Light theme:
+
+![PulseHeap in the light theme](docs/screenshot-light.png)
+
+Dark theme:
+
+![PulseHeap in the dark theme](docs/screenshot-dark.png)
+
+---
+
 ## Project structure for the viva
 
 ```
