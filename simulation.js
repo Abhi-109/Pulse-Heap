@@ -1,41 +1,32 @@
 const severity = ["", "Critical", "High", "Moderate", "Low", "Non-urgent"];
-const samples = [
-  ["Maya Rao", "Wrist sprain", 4],
-  ["Kabir Shah", "Deep cut", 2],
-  ["Isha Patel", "Fever", 3],
-  ["Noah Lee", "Follow-up visit", 5],
-  ["Ananya Das", "Chest injury", 1],
-  ["Arjun Roy", "Ankle injury", 3],
-  ["Sara Ali", "Forearm injury", 2],
-  ["Lina Park", "Dizziness", 3],
-  ["Ravi Sen", "Burn", 2],
-  ["Eva Chen", "Head injury", 1],
-];
 const scenarios = [
   [
     "Normal emergency room",
     "Compare a mixed group of arrivals.",
-    [0, 1, 2, 3, 4, 5, 6],
+    demoPatients,
   ],
   [
     "Critical patient arrives last",
     "Watch the final arrival move to the root.",
-    [0, 3, 2, 4],
+    [0, 4, 5, 2].map(i => demoPatients[i]),
   ],
   [
     "Equal priorities",
     "Arrival order decides between equally urgent patients.",
-    [2, 5, 7],
+    [0, 5, 7].map(i => {
+      const [name, condition, , age] = demoPatients[i];
+      return [name, condition, 3, age];
+    }),
   ],
   [
     "Emergency rush",
     "Follow ten arrivals at controlled intervals.",
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    rushPatients,
   ],
   [
     "Priority escalation",
-    "Maya’s assigned priority changes from 4 to 1.",
-    [0, 1, 2],
+    "Abhishek S moves from assigned priority 4 to 1.",
+    [1, 3, 5].map(i => demoPatients[i]),
   ],
 ];
 function emptyRoom() {
@@ -68,7 +59,7 @@ class Room {
   constructor(state = emptyRoom()) {
     this.state = state;
   }
-  operate(type, arg) {
+  operate(type, arg, source = "manual") {
     const s = this.state,
       heap = new MinHeap();
     heap.heap = s.heap.slice();
@@ -83,6 +74,7 @@ class Room {
         condition,
         level,
         age,
+        source,
         id: "P" + (s.counter + 1),
         arrival: s.clock++,
       };

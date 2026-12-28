@@ -44,6 +44,9 @@ const { pathToFileURL } = require("node:url");
         ),
         true,
       );
+    const { demoPatients, rushPatients } = require("../demo-patients.js");
+    assert.deepEqual(await inspect(() => room.state.fifo.map(p => [p.name,p.condition,p.level,p.age])),demoPatients);
+    assert.equal(await inspect(() => new Set(room.state.fifo.map(p=>p.id)).size),8);
     await verifyTree();
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
@@ -55,6 +58,13 @@ const { pathToFileURL } = require("node:url");
         await inspect(() => document.documentElement.scrollWidth <= innerWidth),
         true,
       );
+      const labels = await page.locator("#nodeLayer .name").evaluateAll(nodes =>
+        nodes.map(node => {const r=node.getBoundingClientRect();return {name:node.textContent,x:r.x,y:r.y,right:r.right};}));
+      assert.ok(labels.some(label => label.name === "Abhishek Kumar"));
+      assert.ok(labels.some(label => label.name === "Ananya Singh"));
+      for(const [i,left] of labels.entries())for(const right of labels.slice(i+1)){
+        if(Math.abs(left.y-right.y)<1)assert.ok(left.right<=right.x || right.right<=left.x);
+      }
       if (width === 390)
         await page.screenshot({ path: "docs/lab-mobile.png", fullPage: true });
     }
@@ -72,7 +82,7 @@ const { pathToFileURL } = require("node:url");
         room.state.history.fifo[0].name,
         room.state.history.heap[0].name,
       ]),
-      [1, "Maya Rao", "Ananya Das"],
+      [1, "Abhishek Kumar", "Ananya Singh"],
     );
     assert.deepEqual(
       await inspect(() => [
@@ -99,7 +109,7 @@ const { pathToFileURL } = require("node:url");
     await verifyTree();
     await action("scenarios");
     await page.locator('[data-scenario="4"]').click();
-    assert.equal(await inspect(() => room.state.heap[0].name), "Maya Rao");
+    assert.equal(await inspect(() => room.state.heap[0].name), "Abhishek S");
     await action("scenarios");
     await page.locator('[data-scenario="2"]').click();
     assert.deepEqual(
@@ -120,6 +130,7 @@ const { pathToFileURL } = require("node:url");
     assert.equal(await inspect(() => room.state.heap[0].level), 1);
     await page.locator("#motion").uncheck();
     await page.locator("#manual").uncheck();
+    const personalRoom = await inspect(() => JSON.stringify(room.state));
     await action("demo");
     await action("autoPause");
     assert.equal(await inspect(() => auto.paused), true);
@@ -137,6 +148,21 @@ const { pathToFileURL } = require("node:url");
     await action("autoSkip");
     await action("autoStop");
     assert.equal(await inspect(() => room.state.counter), 1);
+    await action("scenarios");
+    await page.locator('[data-scenario="3"]').click();
+    for (let n=0;n<10;n++) await action("autoSkip");
+    await action("autoStop");
+    assert.deepEqual(await inspect(()=>room.state.fifo.map(p=>p.name)),rushPatients.map(p=>p[0]));
+    await page.reload();
+    await action("scenarios");await action("restoreRoom");
+    assert.equal(await inspect(()=>JSON.stringify(room.state)),personalRoom);
+    for (let i=0;i<8;i++) { await action("admit");await action("sample"); }
+    assert.deepEqual(await inspect(()=>room.state.fifo.slice(1).map(p=>p.name).sort()),demoPatients.map(p=>p[0]).sort());
+    await page.goto(pathToFileURL(path.resolve("classic.html")).href);
+    await page.locator("#demoBtn").click();
+    await page.locator("#demoBtn").click();
+    const classic=await inspect(()=>JSON.parse(localStorage.getItem("pulseheap.v1")));
+    assert.deepEqual(classic.patients.sort((a,b)=>a.seq-b.seq).map(p=>p.name),rushPatients.map(p=>p[0]));
     assert.deepEqual(errors, []);
     console.log(
       "Browser checks passed. Desktop/tablet/mobile layout, scenarios, treatment order and waits, replay, reset, undo, persistence and heap SVG verified.",

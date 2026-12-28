@@ -170,7 +170,7 @@
       <form id="patientForm" novalidate>
         <div class="field">
           <label for="pName">Patient name</label>
-          <input type="text" id="pName" placeholder="e.g. Maria Lopez" autocomplete="off"
+          <input type="text" id="pName" placeholder="e.g. Abhishek Kumar" autocomplete="off"
                  aria-describedby="errName hintName" />
           <p class="field-error" id="errName" role="alert"></p>
           <p class="field-hint" id="hintName">Duplicate names are fine — every patient gets a unique ID.</p>
@@ -404,10 +404,12 @@
   </details>
 
   <footer class="site-footer">
+    <p>Demo conditions and assigned priorities are fictional.</p>
     <p><strong>PulseHeap</strong> &middot; DSA project &middot; min-heap priority queue &middot; plain HTML, CSS and JavaScript — no libraries.</p>
   </footer>
 
   <!-- Load order matters: heap.js (data) → tree.js (drawing) → app.js (page) -->
+  <script src="demo-patients.js"></script>
   <script src="heap.js"></script>
   <script src="tree.js"></script>
   <script src="app.js"></script>

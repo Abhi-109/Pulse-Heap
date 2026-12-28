@@ -245,7 +245,7 @@ creates a patient, inserts it into the heap, and animates the bubble-up.
 | FR-1.9 | The system shall ignore submit events while an operation is animating. | M |
 
 **Acceptance:** submitting an empty form highlights name, age, condition and
-level; entering `Maria / 67 / Chest pain / level 1` registers `P<n>` and the card
+level; entering `Ananya Singh / 28 / Breathing difficulty / level 1` registers `P<n>` and the card
 appears at rank 1.
 
 ## 3.2 F2 — Priority ordering and the waiting list
@@ -537,7 +537,7 @@ or endpoints.
 | Field | Type | Rule | Example |
 |---|---|---|---|
 | `id` | string | `P` + incrementing integer, unique per session | `"P4"` |
-| `name` | string | 2–40 chars, letters/spaces/`'`/`.`/`-` | `"Maria Lopez"` |
+| `name` | string | 2–40 chars, letters/spaces/`'`/`.`/`-` | `"Ananya Singh"` |
 | `age` | number | integer 0–120 | `67` |
 | `condition` | string | 2–60 chars | `"Chest pain"` |
 | `level` | number | 1–5 (1 most urgent) | `1` |
@@ -579,8 +579,8 @@ Rules: unknown `v` → ignore whole record; each patient validated by
 
 ```
 Status,ID,Name,Age,Triage level,Triage name,Condition,Arrived,Waiting
-Waiting,P3,Maria Lopez,67,1,Critical,Chest pain,14:03:11,2m 41s
-Treated,P1,Noah Williams,19,5,Non-urgent,Sprained ankle,13:58:02,6m 3s
+Waiting,P3,Ananya Singh,28,1,Critical,Breathing difficulty,14:03:11,2m 41s
+Treated,P1,Nikhil,31,5,Non-urgent,Minor headache,13:58:02,6m 3s
 ```
 
 - Encoding: UTF-8 with BOM; line ending CRLF; comma-separated, quoted as needed.
@@ -816,9 +816,9 @@ no modules, so `file://` works).
 | Heap correctness | `node heap.test.js` | 22 passed, 0 failed |
 | Heap walkthrough without a browser | `node tools/dry-run.js` | Steps printed as expected |
 | Demo render | 10 cards, 10 nodes, 9 edges, 4 depth guides | Pass |
-| Stats and distribution | 10 waiting, 2 critical, 5 segments, correct counts | Pass |
+| Stats and distribution | 10 waiting, 3 critical, 5 segments, correct counts | Pass |
 | Heap badge | `✓ min-heap holds` before/after operations | Pass |
-| Filter | "Maria" → `1 / 10` | Pass |
+| Filter | "Ananya Singh" → `1 / 10` | Pass |
 | Level edit | Re-sorts, badge still holds | Pass |
 | Undo | Restores counts and order | Pass |
 | Dark mode | `<html data-theme="dark">`, background `rgb(10,17,32)` | Pass |
@@ -874,7 +874,7 @@ The system is accepted when, on a clean browser profile:
    dip to 'order broken' mid-sink and heal, which is the invariant proving itself."
 5. **Drag the scrubber.** "Every intermediate state is reproducible; the algorithm
    is deterministic."
-6. **Toggle FIFO.** "Arrival order would treat a sprained ankle before chest pain.
+6. **Toggle FIFO.** "Arrival order would treat a P3 fever before P1 breathing difficulty.
    That is the motivation for a priority queue."
 7. **Undo / Export / Refresh.** "Undo replays snapshots; export is a real CSV;
    the session is remembered in this browser. Nothing is sent anywhere."

@@ -2,7 +2,7 @@
 
 Open **index.html** in a modern browser. All scripts, fonts and icons are local. The same files can be served directly by GitHub Pages.
 
-The lab opens with seven sample patients. Select **Load scenario ? Critical patient arrives last**, then **Treat next** to compare the two systems. Open **Insights** to see each patient's simulated wait. Each admission advances the clock by one minute and a paired treatment round advances it by five. Individual treatment controls advance that same clock.
+The lab opens with eight fictional sample patients. Select **Load scenario → Critical patient arrives last**, then **Treat next** to compare the two systems. When a lab scenario replaces a room with manually admitted or older unmarked patients, use **Load scenario → Return to saved patient session** to resume its original queues and history. Demo conditions and priorities are fictional assignments. Open **Insights** to see each patient's simulated wait. Each admission advances the clock by one minute and a paired treatment round advances it by five. Individual treatment controls advance that same clock.
 
 **Heap Explorer** expands the tree. Select **Developer** for array indices, the invariant check and highlighted operation instructions. Click a card or node to inspect a patient and change their assigned priority. Use the timeline to inspect individual algorithm events and **Live** to return to the latest state. The most recent 50 operations are available for replay during a session.
 
@@ -166,7 +166,7 @@ level, i.e. at most `⌊log2 n⌋` swaps.
 result, so the UI can replay the operation:
 
 ```js
-{ type: 'insert',      index, value, message }   // "Inserted Maria (level 1) at index 0"
+{ type: 'insert',      index, value, message }   // "Inserted Ananya Singh (level 1) at index 0"
 { type: 'remove-root', removed, moved, message } // "Removed X … moved last node Y to the root"
 { type: 'compare',     i, j, message }           // highlight two nodes, nothing moves
 { type: 'swap',        i, j, message }           // "Swapped 2 with parent 4 (… ↑ / … ↓)"
@@ -197,7 +197,7 @@ which is exactly what you see animating.
   last node travels to the root and sinks down, and the **array form** is shown
   underneath with the active indices highlighted.
 - **Load demo patients** — 10 sample patients whose *arrival* order differs from
-  their *priority* order (a level-5 sprain arrives first), so…
+  their *priority* order (Abhishek Kumar arrives first at P3), so…
 - **Compare with FIFO** — shows the priority order next to plain arrival order.
 - **Step-by-step mode** + **step scrubber** — pause every operation, then either
   press **Next step** or drag the slider to jump to any step. The text line

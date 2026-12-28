@@ -33,24 +33,23 @@
     5: 'Non-urgent',
   };
 
-  /** 10 sample patients for the "Load demo patients" button.
-   *  They are listed in ARRIVAL order, which deliberately differs from
-   *  priority order (a level-5 sprain arrives before a level-1 chest pain)
-   *  so the FIFO comparison shows something interesting. Their arrival
-   *  times are staggered, and three patients share level 2 to demonstrate
-   *  the arrival-order tie-break. */
-  var DEMO_PATIENTS = [
-    { name: 'Noah Williams', age: 19, condition: 'Sprained ankle',       level: 5 },
-    { name: 'Tom Baker',     age: 8,  condition: 'High fever',           level: 3 },
-    { name: 'Maria Lopez',   age: 67, condition: 'Chest pain',           level: 1 },
-    { name: 'Grace Kim',     age: 26, condition: 'Migraine',             level: 4 },
-    { name: 'Priya Sharma',  age: 71, condition: 'Dizziness',            level: 2 },
-    { name: 'Carlos Mendes', age: 29, condition: 'Deep laceration',      level: 4 },
-    { name: 'Fatima Ali',    age: 60, condition: 'Abdominal pain',       level: 2 },
-    { name: 'Lena Vogel',    age: 54, condition: 'Fracture',             level: 3 },
-    { name: 'John Carter',   age: 45, condition: 'Severe bleeding',      level: 1 },
-    { name: 'Aisha Khan',    age: 32, condition: 'Difficulty breathing', level: 2 },
-  ];
+  // The classic ten-patient demo uses the eight primary fixtures plus two overflow patients.
+  var DEMO_PATIENTS = rushPatients.map(function (row) {
+    return { name: row[0], condition: row[1], level: row[2], age: row[3], source: 'demo' };
+  });
+
+  // Old sessions have no provenance. Only offer replacement for recognizable
+  // legacy fixtures, and let the user keep ambiguous matches.
+  var legacyFixtures = new Map([
+    ['Noah Williams', 'Sprained ankle'], ['Tom Baker', 'High fever'],
+    ['Maria Lopez', 'Chest pain'], ['Grace Kim', 'Migraine'],
+    ['Priya Sharma', 'Dizziness'], ['Carlos Mendes', 'Deep laceration'],
+    ['Fatima Ali', 'Abdominal pain'], ['Lena Vogel', 'Fracture'],
+    ['John Carter', 'Severe bleeding'], ['Aisha Khan', 'Difficulty breathing']
+  ]);
+  function legacySample(p) {
+    return !p.source && legacyFixtures.get(p.name) === p.condition;
+  }
 
   /** Base delay (ms) per step type, divided by the speed slider value. */
   var WAIT = { compare: 340, swap: 560, insert: 500, remove: 560 };
@@ -142,6 +141,7 @@
   function makePatient(fields, arrivalTs) {
     return {
       id: 'P' + (++idCounter),
+      source: fields.source || 'manual',
       name: fields.name,
       age: fields.age,
       condition: fields.condition,
@@ -955,6 +955,16 @@
 
     pushHistory('loading the demo patients');
 
+    var patients = heap.toArray();
+    var candidates = patients.concat(treated.map(function (entry) { return entry.patient; })).filter(legacySample);
+    var replaceOld = candidates.length && window.confirm(
+      'These older, unmarked records match the former demo: ' +
+      Array.from(new Set(candidates.map(function (p) { return p.name; }))).join(', ') +
+      '. Replace those records? Cancel keeps them alongside the updated demo.'
+    );
+    function keep(p) { return p.source !== 'demo' && !(replaceOld && legacySample(p)); }
+    rebuildHeap(patients.filter(keep));
+    treated = treated.filter(function (entry) { return keep(entry.patient); });
     DEMO_PATIENTS.forEach(function (d, i) {
       // Stagger arrivals so waiting times differ (last one just arrived).
       var arrivalTs = now - (DEMO_PATIENTS.length - 1 - i) * 45000;

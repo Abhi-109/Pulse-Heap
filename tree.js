@@ -78,7 +78,7 @@
 
     var maxDepth = Math.floor(Math.log2(n));      // deepest level
     var maxSlots = Math.pow(2, maxDepth);         // nodes that row could hold
-    var width = Math.max(Math.min(TREE_W, t.svg.clientWidth || TREE_W), maxSlots * 84 + PAD_X * 2);
+    var width = Math.max(Math.min(TREE_W, t.svg.clientWidth || TREE_W), maxSlots * (arr.some(p => p.name.length > 11) ? 124 : 84) + PAD_X * 2);
     var slot = (width - PAD_X * 2) / maxSlots;   // px available per node
     // Shrink the circles as the tree gets wide so nodes never overlap.
     var r = Math.max(9, Math.min(NODE_R_MAX, Math.floor(slot / 2) - 5));
@@ -126,7 +126,7 @@
     var name = document.createElementNS(SVG_NS, 'text');
     name.setAttribute('class', 'name');
     name.setAttribute('y', String(r + 15));
-    name.textContent = truncate(p.name, 11);
+    name.textContent = truncate(p.name, 15);
 
     // The array index, so the tree and the array chips can be read together.
     var idx = document.createElementNS(SVG_NS, 'text');

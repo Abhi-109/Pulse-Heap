@@ -80,9 +80,8 @@ function save() {
   } catch {}
 }
 function seed(which) {
-  room = new Room();
-  for (const n of scenarios[which][2])
-    addRecord(room.operate("admit", samples[n]));
+  for (const sample of scenarios[which][2])
+    addRecord(room.operate("admit", sample, "demo"));
   if (which === 4)
     addRecord(room.operate("change", { id: room.state.fifo[0].id, level: 1 }));
 }
@@ -122,10 +121,10 @@ function play() {
     (record.frames[index].type === "swap" ? 750 : 460) / prefs.speed,
   );
 }
-function operate(type, arg) {
+function operate(type, arg, source) {
   if (playing || inspection()) return;
   checkpoint();
-  let frames = room.operate(type, arg);
+  let frames = room.operate(type, arg, source);
   if (!frames.length) {
     undo.pop();
     return;
@@ -657,7 +656,7 @@ function tick() {
   }
   auto.note = task.note;
   autoUI();
-  operate(task.type, task.arg);
+  operate(task.type, task.arg, "demo");
   if (!playing && inspection()) play();
   autoTimer = setTimeout(tick, 1400);
 }
@@ -667,14 +666,14 @@ function startAuto(guided) {
     paused: false,
     label: guided ? "Guided demonstration" : "Emergency rush",
     note: "Compare identical arrivals in the two queues.",
-    tasks: (guided ? [0, 3, 2, 4] : scenarios[3][2]).map((n) => ({
+    tasks: scenarios[guided ? 1 : 3][2].map((sample) => ({
       type: "admit",
-      arg: samples[n],
+      arg: sample,
       note:
         "Admit " +
-        samples[n][0] +
+        sample[0] +
         " with assigned priority " +
-        samples[n][2] +
+        sample[2] +
         ".",
     })),
   };
@@ -690,7 +689,14 @@ function scenario(n, guided = false) {
   checkpoint();
   stopAuto();
   clearPlayback();
+  const previous = room.state;
+  const hasPersonalRecords = [previous.fifo, previous.heap, previous.history.fifo, previous.history.heap]
+    .some(list => list.some(patient => patient.source !== "demo"));
   room = new Room();
+  // Earlier releases did not distinguish typed patients from samples. Keep the entire
+  // session together so its IDs, timing and independent histories survive a demo.
+  if (hasPersonalRecords) room.state.savedRoom = previous;
+  else if (previous.savedRoom) room.state.savedRoom = previous.savedRoom;
   if (n === 3 || guided) startAuto(guided);
   else seed(n);
   save();
@@ -716,7 +722,12 @@ function act(a) {
   }
   if (a === "sample") {
     close();
-    return operate("admit", samples[room.state.counter % samples.length]);
+    const state = room.state;
+    const seen = new Set([...state.fifo, ...state.heap, ...state.history.fifo, ...state.history.heap].map(p => p.name));
+    const unused = rushPatients.filter(p => !seen.has(p[0]));
+    const primary = unused.filter(p => demoPatients.includes(p));
+    const pool = primary.length ? primary : unused.length ? unused : demoPatients;
+    return operate("admit", pool[Math.floor(Math.random() * pool.length)], "demo");
   }
   if (a === "change") {
     const level = +$("newLevel").value;
@@ -724,9 +735,15 @@ function act(a) {
     return operate("change", { id: selected, level });
   }
   if (["fifo", "heap", "both"].includes(a)) return operate(a);
+  if (a === "restoreRoom" && room.state.savedRoom) {
+    checkpoint(); stopAuto(); clearPlayback();
+    room = new Room(room.state.savedRoom);
+    save(); close(); view("Live Simulation"); return;
+  }
   if (a === "scenarios")
     return showDialog(
       '<small class="eyebrow">SIMULATION SETUP</small><h2>Load scenario</h2>' +
+        (room.state.savedRoom ? button('restoreRoom', 'Return to saved patient session') : '') +
         scenarios
           .map(
             ([name, desc], i) =>
@@ -776,7 +793,9 @@ function act(a) {
     clearPlayback();
     if (a === "reset") {
       checkpoint();
+      const savedRoom = room.state.savedRoom;
       room = new Room();
+      if (savedRoom) room.state.savedRoom = savedRoom;
     } else if (undo.length) room = new Room(JSON.parse(undo.pop()));
     save();
   }
