@@ -1156,21 +1156,23 @@ body:has(#heapEmpty:not([hidden])) .welcome { display: flex; }
   stroke: color-mix(in srgb, var(--c) var(--edge), var(--ink));
   stroke-width: 1.5;
   filter: url(#nodeShadow);
-  transition: fill 0.2s ease, stroke 0.2s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: fill 0.25s ease, stroke 0.2s ease, transform 0.2s ease;
 }
 .node .ring {
   fill: none;
   stroke: var(--accent);
   stroke-width: 2;
-  stroke-dasharray: 4 5;
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.2s ease;
 }
+/* A soft halo that breathes outwards, instead of a spinning dashed circle */
 .node.is-highlight .ring {
-  opacity: 1;
-  animation: ring-spin 1.6s linear infinite;
+  animation: node-pulse 1.9s ease-in-out infinite;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 45%, transparent));
 }
 .node.is-highlight .dot { stroke: var(--accent); stroke-width: 2.5; }
 
@@ -1224,9 +1226,24 @@ body:has(#heapEmpty:not([hidden])) .welcome { display: flex; }
   stroke-linejoin: round;
 }
 
-.node.is-new { animation: node-in 0.45s ease-out both; }
+.node.is-new { animation: node-in 0.4s ease-out both; }
+.node.is-new .dot { animation: node-pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.35); }
+.node.is-new .lvl,
+.node.is-new .name,
+.node.is-new .idx { animation: node-fade 0.45s ease-out; }
+
 @keyframes node-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ring-spin { to { transform: rotate(360deg); } }
+@keyframes node-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes node-pop {
+  0%   { transform: scale(0.3); opacity: 0; }
+  60%  { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes node-pulse {
+  0%   { opacity: 0.55; transform: scale(1); }
+  60%  { opacity: 0.12; transform: scale(1.22); }
+  100% { opacity: 0.55; transform: scale(1); }
+}
 
 /* Faint depth guides (labels are hidden: the depth is visible anyway) */
 .guide {
@@ -1736,7 +1753,8 @@ body:has(#heapEmpty:not([hidden])) .welcome { display: flex; }
     scroll-behavior: auto !important;
   }
   .card--arriving { animation: none; }
-  .node.is-highlight .ring { animation: none; }
+  .node.is-highlight .ring,
+  .node.is-new .dot { animation: none; }
   .toolbar { position: static; }
 }
 

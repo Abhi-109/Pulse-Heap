@@ -182,10 +182,13 @@
     var targets = layout.positions;
     var dur = reduceMotion ? 0 : duration;
 
-    function setPos(id, x, y) {
+    function setPos(id, x, y, scale) {
       t.pos.set(id, { x: x, y: y });
       var g = t.nodes.get(id);
-      if (g) g.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')');
+      if (!g) return;
+      var lift = scale && scale !== 1 ? ' scale(' + scale.toFixed(3) + ')' : '';
+      g.setAttribute('transform',
+        'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')' + lift);
     }
 
     if (dur <= 0) {
@@ -202,14 +205,24 @@
     });
 
     var startTime = performance.now();
-    var easeOut = function (x) { return 1 - Math.pow(1 - x, 3); };
+
+    // A very gentle overshoot (about 4%) instead of a hard stop, so a swap
+    // reads as a soft landing rather than a snap.
+    var easeOut = function (x) {
+      var c1 = 1;
+      var c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    };
 
     function frame(now) {
       var progress = Math.min(1, (now - startTime) / dur);
       var k = easeOut(progress);
+      // Nodes being compared or swapped lift slightly mid-flight, then settle.
+      var lift = Math.sin(Math.PI * progress);
       targets.forEach(function (target, id) {
         var f = from.get(id);
-        setPos(id, f.x + (target.x - f.x) * k, f.y + (target.y - f.y) * k);
+        var scale = t.highlight.has(id) ? 1 + 0.06 * lift : 1;
+        setPos(id, f.x + (target.x - f.x) * k, f.y + (target.y - f.y) * k, scale);
       });
       syncEdges();
       if (progress < 1) {
