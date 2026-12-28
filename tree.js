@@ -78,24 +78,25 @@
 
     var maxDepth = Math.floor(Math.log2(n));      // deepest level
     var maxSlots = Math.pow(2, maxDepth);         // nodes that row could hold
-    var slot = (TREE_W - PAD_X * 2) / maxSlots;   // px available per node
+    var width = Math.max(Math.min(TREE_W, t.svg.clientWidth || TREE_W), maxSlots * 84 + PAD_X * 2);
+    var slot = (width - PAD_X * 2) / maxSlots;   // px available per node
     // Shrink the circles as the tree gets wide so nodes never overlap.
     var r = Math.max(9, Math.min(NODE_R_MAX, Math.floor(slot / 2) - 5));
-    var rowH = maxDepth === 0 ? 0 : Math.min(86, (330 - TOP_Y) / maxDepth);
+    var rowH = maxDepth === 0 ? 0 : 90;
 
     for (var i = 0; i < n; i++) {
       var depth = Math.floor(Math.log2(i + 1));
       var first = Math.pow(2, depth) - 1;         // index of the leftmost node
       var k = i - first;                          // position within the row
       var count = Math.pow(2, depth);
-      var x = PAD_X + ((k + 0.5) / count) * (TREE_W - PAD_X * 2);
+      var x = PAD_X + ((k + 0.5) / count) * (width - PAD_X * 2);
       var y = TOP_Y + depth * rowH;
       positions.set(arr[i].id, { x: x, y: y, index: i });
     }
 
     var h = TOP_Y + maxDepth * rowH + r + 36;      // extra room for name labels
     return {
-      w: TREE_W, h: h, r: r, positions: positions,
+      w: width, h: h, r: r, positions: positions,
       maxDepth: maxDepth, rowH: rowH,
     };
   }
@@ -133,6 +134,12 @@
     idx.setAttribute('y', String(r + 27));
     idx.textContent = '#0';
 
+    g.dataset.patient = p.id;
+    g.setAttribute('tabindex','0');
+    g.setAttribute('role','button');
+    var title = document.createElementNS(SVG_NS,'title');
+    title.textContent = p.name + ' ? ' + p.condition;
+    g.appendChild(title);
     g.appendChild(ring);
     g.appendChild(dot);
     g.appendChild(lvl);
@@ -222,7 +229,7 @@
       targets.forEach(function (target, id) {
         var f = from.get(id);
         var scale = t.highlight.has(id) ? 1 + 0.06 * lift : 1;
-        setPos(id, f.x + (target.x - f.x) * k, f.y + (target.y - f.y) * k, scale);
+        setPos(id, f.x + (target.x - f.x) * k + (target.y === f.y ? 0 : Math.sign(target.y - f.y) * 12 * Math.sin(Math.PI * k)), f.y + (target.y - f.y) * k, scale);
       });
       syncEdges();
       if (progress < 1) {
@@ -342,6 +349,9 @@
       g.querySelector('.ring').setAttribute('r', layout.r + 6);
       g.querySelector('.lvl').setAttribute('font-size', String(Math.max(10, Math.min(13, layout.r))));
 
+      var patient = arr[target.index];
+      for (var level = 1; level <= 5; level++) g.classList.toggle('lv' + level, patient.level === level);
+      g.querySelector('.lvl').textContent = patient.level;
       var name = g.querySelector('.name');
       name.setAttribute('y', String(layout.r + 15));
       name.setAttribute('font-size', layout.r < 14 ? '9' : '10.5');

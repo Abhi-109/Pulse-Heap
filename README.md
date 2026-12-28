@@ -1,3 +1,33 @@
+# PulseHeap 2.0 ? The Priority Lab
+
+Open **index.html** in a modern browser. All scripts, fonts and icons are local. The same files can be served directly by GitHub Pages.
+
+The lab opens with seven sample patients. Select **Load scenario ? Critical patient arrives last**, then **Treat next** to compare the two systems. Open **Insights** to see each patient's simulated wait. Each admission advances the clock by one minute and a paired treatment round advances it by five. Individual treatment controls advance that same clock.
+
+**Heap Explorer** expands the tree. Select **Developer** for array indices, the invariant check and highlighted operation instructions. Click a card or node to inspect a patient and change their assigned priority. Use the timeline to inspect individual algorithm events and **Live** to return to the latest state. The most recent 50 operations are available for replay during a session.
+
+**Keyboard:** T treats both queues, U undoes, D opens scenarios, E exports, P toggles presentation, S plays or pauses, / focuses search and ? starts the guided demo.
+
+The lab persists committed queue states and settings in localStorage. On first use it can import a classic session, starting the FIFO comparison with the remaining patients. Older treatment records retain their recorded waits rounded to minutes. The original interface and its documentation remain available through [Classic simulation](classic.html).
+
+## Verification
+
+Run `node heap.test.js` and `node tools/dry-run.js`. For the browser regression check use `node tools/lab-check.cjs` with Playwright installed, or set PLAYWRIGHT_MODULE to a local playwright-core installation and CHROME_PATH to a Chromium executable. The check writes desktop and mobile screenshots to docs.
+
+## Files
+
+- **heap.js** implements the stable min-heap and comparison events.
+- **simulation.js** runs the two scheduling systems, tracks simulated time and reconstructs algorithm frames.
+- **tree.js** lays out keyed SVG nodes and updates edges throughout movement.
+- **lab.js** connects playback, scenarios, queue rendering, statistics and persistent state to the UI.
+- **index.html** and **lab.css** define the responsive workspace.
+- **static/** includes bundled Inter, Manrope, JetBrains Mono and their licenses, plus the Lucide license.
+- **classic.html**, **app.js** and **style.css** preserve the original experience.
+
+![Desktop lab](docs/lab-desktop.png)
+
+## Original project documentation
+
 # PulseHeap
 
 **Hospital Emergency Patient Prioritization Using Heaps** — a Data Structures &
