@@ -1,415 +1,211 @@
-<!DOCTYPE html>
+﻿<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PulseHeap — Hospital Emergency Patient Prioritization Using Heaps</title>
-  <meta name="description" content="PulseHeap — a DSA project: hospital emergency patient prioritization using a hand-written min-heap priority queue." />
-  <meta name="theme-color" content="#334155" />
-  <link rel="icon" type="image/svg+xml" href="static/favicon.svg" />
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-
-  <!-- ================================================================
-       Header: title + complexity badges + theme switch
-       ================================================================ -->
-  <header class="site-header">
-    <div class="brand">
-      <img class="brand-mark" src="static/logo.svg" alt="" width="44" height="44" />
-      <div class="brand-text">
-        <h1>PulseHeap</h1>
-        <p class="tagline">Hospital Emergency Patient Prioritization Using Heaps</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PulseHeap · The Priority Lab</title>
+    <link rel="icon" href="static/favicon.svg" />
+    <link rel="stylesheet" href="lab.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <b class="mark" data-icon="activity"></b> PulseHeap
+        <small>The Priority Lab</small>
       </div>
-    </div>
-    <div class="header-right">
-      <ul class="complexity" aria-label="Time complexity of the heap operations">
-        <li class="badge">insert <code>O(log n)</code></li>
-        <li class="badge">remove <code>O(log n)</code></li>
-        <li class="badge">peek <code>O(1)</code></li>
-      </ul>
-      <button type="button" class="theme-toggle" id="themeBtn" aria-pressed="false">
-        Dark mode
-      </button>
-    </div>
-  </header>
-
-  <!-- Status line: announces results and error messages (screen-reader friendly) -->
-  <p class="status" id="statusMsg" role="status" aria-live="polite">
-    Ready — register a patient or load the demo to begin.
-  </p>
-
-  <!-- ================================================================
-       Overview strip: four live numbers (the triage mix now lives in
-       the waiting-list panel header)
-       ================================================================ -->
-  <section class="stats" aria-label="Live overview">
-    <div class="stat">
-      <span class="stat-label">Waiting</span>
-      <strong class="stat-value" id="statWaiting">0</strong>
-      <small class="stat-note">patients in the heap</small>
-    </div>
-    <div class="stat stat--critical">
-      <span class="stat-label">Critical now</span>
-      <strong class="stat-value" id="statCritical">0</strong>
-      <small class="stat-note">triage level 1</small>
-    </div>
-    <div class="stat">
-      <span class="stat-label">Treated</span>
-      <strong class="stat-value" id="statTreated">0</strong>
-      <small class="stat-note">sent to the ward</small>
-    </div>
-    <div class="stat">
-      <span class="stat-label">
-        Work done
-        <span class="glossary info" tabindex="0"
-              data-tip="Comparisons: how many pairs of patients the heap looked at. Swaps: how many times two patients traded places. A heap only walks one path, so both stay small.">?</span>
-      </span>
-      <strong class="stat-value stat-value--work" id="statOps">
-        <span id="statCompares">0</span><small>cmp</small>
-        <span id="statSwaps">0</span><small>swap</small>
-      </strong>
-      <small class="stat-note">comparisons &middot; swaps of the heap</small>
-    </div>
-  </section>
-
-  <!-- ================================================================
-       Toolbar: three everyday actions, plus a collapsible group for
-       the learning tools and a "?" popover for keyboard shortcuts
-       ================================================================ -->
-  <section class="toolbar" aria-label="Simulation controls">
-    <div class="toolbar-row">
-      <div class="toolbar-main">
-        <button type="button" class="btn btn--primary" id="demoBtn">Load demo patients</button>
-        <button type="button" class="btn btn--ghost" id="resetBtn">Clear all</button>
-        <button type="button" class="btn btn--ghost" id="tourBtn">Take the tour</button>
-        <button type="button" class="btn btn--primary btn--small" id="nextStepBtn" hidden>Next step &rsaquo;</button>
+      <nav aria-label="Sections">
+        <button data-tab="Live Simulation">Live Simulation</button
+        ><button data-tab="Heap Explorer">Heap Explorer</button
+        ><button data-tab="Insights">Insights</button
+        ><button data-tab="About">About</button>
+      </nav>
+      <div class="utilities">
+        <span class="live">Simulation online</span
+        ><button
+          data-action="theme"
+          aria-label="Switch theme"
+          data-icon="sun"
+        ></button
+        ><button
+          data-action="present"
+          aria-label="Toggle presentation"
+          data-icon="monitor"
+        ></button
+        ><button
+          data-action="reset"
+          aria-label="Reset simulation"
+          data-icon="rotate-ccw"
+        ></button>
       </div>
-
-      <div class="toolbar-tools">
-        <details class="learn">
-          <summary class="learn-summary">
-            Learning tools
-            <span class="chev" aria-hidden="true"></span>
-          </summary>
-          <div class="learn-body">
-            <label class="switch">
-              <input type="checkbox" id="stepToggle" />
-              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
-              <span class="switch-label">Step-by-step</span>
-            </label>
-
-            <label class="switch">
-              <input type="checkbox" id="fifoToggle" />
-              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
-              <span class="switch-label">Compare with FIFO</span>
-            </label>
-
-            <label class="speed">
-              <span class="speed-label">Animation speed</span>
-              <input type="range" id="speedRange" min="0.5" max="2.5" step="0.5" value="1" />
-              <output id="speedValue" for="speedRange">1&times;</output>
-            </label>
-
-            <!-- Step scrubber: drag to jump to any step of a paused operation -->
-            <div class="scrub" id="scrubRow" hidden>
-              <label for="scrubRange">Step</label>
-              <input type="range" id="scrubRange" min="0" max="0" step="1" value="0" />
-              <output id="scrubValue" for="scrubRange">0 / 0</output>
-            </div>
-          </div>
-        </details>
-
-        <details class="pop">
-          <summary class="icon-btn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">?</summary>
-          <div class="pop-body">
-            <p class="pop-title">Keyboard shortcuts</p>
-            <p class="shortcuts">
-              <kbd>D</kbd> demo &middot; <kbd>T</kbd> treat &middot; <kbd>U</kbd> undo &middot;
-              <kbd>E</kbd> export &middot; <kbd>F</kbd> FIFO &middot; <kbd>S</kbd> step mode &middot;
-              <kbd>/</kbd> search &middot; <kbd>?</kbd> tour
-            </p>
-          </div>
-        </details>
-      </div>
-    </div>
-
-    <!-- Text line describing the current swap / comparison -->
-    <p class="step-line" id="stepText" aria-live="polite">
-      Step descriptions appear here while a patient is registered or treated.
-    </p>
-  </section>
-
-  <!-- ================================================================
-       Main layout: welcome (first run only) + three panels
-       ================================================================ -->
-  <main class="layout">
-
-    <!-- ---------- First-run empty state (shown while the heap is empty) ---------- -->
-    <section class="welcome" aria-labelledby="welcomeTitle">
-      <img class="welcome-mark" src="static/logo.svg" alt="" width="52" height="52" />
-      <div class="welcome-text">
-        <h2 id="welcomeTitle">A calm, empty emergency room</h2>
-        <p>
-          Load ten made-up patients to see how a min-heap keeps the sickest person
-          at the front of the queue — or register your own below.
-        </p>
-      </div>
-      <div class="welcome-actions">
-        <button type="button" class="btn btn--primary btn--lg" id="demoEmptyBtn">Load demo patients</button>
-        <button type="button" class="btn btn--ghost" id="tourEmptyBtn">Take the tour</button>
-      </div>
-    </section>
-
-    <!-- ---------- Panel 1: register a patient ---------- -->
-    <section class="panel" id="registerPanel" aria-labelledby="regTitle">
-      <div class="panel-head">
-        <h2 id="regTitle">1 &middot; Register patient</h2>
-      </div>
-
-      <form id="patientForm" novalidate>
-        <div class="field">
-          <label for="pName">Patient name</label>
-          <input type="text" id="pName" placeholder="e.g. Maria Lopez" autocomplete="off"
-                 aria-describedby="errName hintName" />
-          <p class="field-error" id="errName" role="alert"></p>
-          <p class="field-hint" id="hintName">Duplicate names are fine — every patient gets a unique ID.</p>
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="pAge">Age</label>
-            <input type="number" id="pAge" min="0" max="120" step="1" placeholder="Years"
-                   inputmode="numeric" aria-describedby="errAge" />
-            <p class="field-error" id="errAge" role="alert"></p>
-          </div>
-          <div class="field">
-            <label for="pCondition">Condition</label>
-            <input type="text" id="pCondition" list="conditionList" placeholder="e.g. Chest pain"
-                   autocomplete="off" aria-describedby="errCondition" />
-            <datalist id="conditionList">
-              <option>Chest pain</option>
-              <option>Difficulty breathing</option>
-              <option>Severe bleeding</option>
-              <option>Fracture</option>
-              <option>Deep laceration</option>
-              <option>High fever</option>
-              <option>Abdominal pain</option>
-              <option>Dizziness</option>
-              <option>Migraine</option>
-              <option>Sprained ankle</option>
-            </datalist>
-            <p class="field-error" id="errCondition" role="alert"></p>
-          </div>
-        </div>
-
-        <fieldset class="field triage-field">
-          <legend>Triage level</legend>
-          <div class="triage-options">
-            <span class="tl lv1"><input type="radio" name="level" id="lv1" value="1" />
-              <label for="lv1"><b>1</b><small>Critical</small></label></span>
-            <span class="tl lv2"><input type="radio" name="level" id="lv2" value="2" />
-              <label for="lv2"><b>2</b><small>Emergent</small></label></span>
-            <span class="tl lv3"><input type="radio" name="level" id="lv3" value="3" />
-              <label for="lv3"><b>3</b><small>Urgent</small></label></span>
-            <span class="tl lv4"><input type="radio" name="level" id="lv4" value="4" />
-              <label for="lv4"><b>4</b><small>Less urgent</small></label></span>
-            <span class="tl lv5"><input type="radio" name="level" id="lv5" value="5" />
-              <label for="lv5"><b>5</b><small>Non-urgent</small></label></span>
-          </div>
-          <p class="triage-desc">
-            <span class="td td0">Pick the level that matches how urgently this patient needs care.</span>
-            <span class="td td1"><b>Level 1 &middot; Critical</b> — life-threatening, see this patient now.</span>
-            <span class="td td2"><b>Level 2 &middot; Emergent</b> — high risk, should not wait long.</span>
-            <span class="td td3"><b>Level 3 &middot; Urgent</b> — needs care soon, can wait a short while.</span>
-            <span class="td td4"><b>Level 4 &middot; Less urgent</b> — stable, can wait longer.</span>
-            <span class="td td5"><b>Level 5 &middot; Non-urgent</b> — minor problem, safe to wait the longest.</span>
+    </header>
+    <main>
+      <section id="hero">
+        <div>
+          <small class="eyebrow"><i></i> EMERGENCY ROOM SIMULATOR</small>
+          <h1>Every second matters<span>.</span></h1>
+          <p>
+            Two scheduling systems. One emergency room.<br />Discover how better
+            algorithms change the order of care.
           </p>
-          <p class="field-error" id="errLevel" role="alert"></p>
-        </fieldset>
-
-        <button type="submit" class="btn btn--primary btn--block" id="registerBtn">
-          Register patient
-        </button>
-      </form>
-    </section>
-
-    <!-- ---------- Panel 2: waiting list + treated history ---------- -->
-    <section class="panel" aria-labelledby="waitTitle">
-      <div class="panel-head">
-        <h2 id="waitTitle">2 &middot; Waiting list</h2>
-        <div class="panel-head-actions">
-          <span class="count" id="waitCount" aria-label="Patients waiting">0</span>
-          <button type="button" class="btn btn--ghost btn--small" id="undoBtn" disabled>Undo</button>
-          <button type="button" class="btn btn--ghost btn--small" id="exportBtn">Export CSV</button>
-          <button type="button" class="btn btn--primary" id="treatBtn">Treat next</button>
         </div>
-      </div>
-
-      <div class="dist-wrap">
-        <div class="dist" id="distBar" role="img" aria-label="Triage level distribution"></div>
-        <ul class="dist-legend" aria-label="Triage level counts">
-          <li class="lv1"><i></i>1 Critical <b id="distLv1">0</b></li>
-          <li class="lv2"><i></i>2 Emergent <b id="distLv2">0</b></li>
-          <li class="lv3"><i></i>3 Urgent <b id="distLv3">0</b></li>
-          <li class="lv4"><i></i>4 Less urgent <b id="distLv4">0</b></li>
-          <li class="lv5"><i></i>5 Non-urgent <b id="distLv5">0</b></li>
-        </ul>
-      </div>
-
-      <p class="wait-note">
-        Sorted by priority — level 1 first, ties by arrival order.
-        A newly registered patient rises to its rank.
-      </p>
-
-      <div class="search-row">
-        <label class="visually-hidden" for="searchInput">Filter patients</label>
-        <input type="search" id="searchInput" placeholder="Filter by name, ID or condition"
-               autocomplete="off" />
-        <button type="button" class="btn btn--ghost btn--small" id="searchClearBtn" hidden>Clear</button>
-      </div>
-
-      <!-- Waiting list is rendered here by app.js -->
-      <div id="waitList" class="wait-list" role="list" aria-label="Patients waiting, highest priority first"></div>
-
-      <!-- Treated history log -->
-      <div class="subpanel">
-        <div class="panel-head">
-          <h3>Treated history</h3>
-          <span class="count" id="treatedCount" aria-label="Patients treated">0</span>
+        <div class="monitor">
+          <small>LEAD II <b>ECG</b></small
+          ><svg viewBox="0 0 340 68" aria-hidden="true">
+            <path
+              d="M0 43h37q6 0 10-7t12 7h20l7 9 10-45 9 55 8-20h15q8-17 18-2l8 3h38q7-1 11-7t12 7h18l7 9 11-44 10 54 8-20h16q8-17 17-2l9 3h29"
+            /></svg
+          ><small>SIMULATED SIGNAL</small>
         </div>
-        <ul class="treated-list" id="treatedList" role="list" aria-label="Treated patients, newest first"></ul>
-      </div>
-    </section>
-
-    <!-- ---------- Panel 3: heap view (SVG tree + array) ---------- -->
-    <section class="panel panel--heap" id="heapPanel" aria-labelledby="heapTitle">
-      <div class="panel-head">
-        <h2 id="heapTitle">3 &middot; Heap view</h2>
-        <div class="panel-head-actions">
-          <span class="heap-badge" id="heapBadge" title="Every parent is at least as urgent as its children">
-            ✓ min-heap holds
-          </span>
-          <span class="count" id="heapSize">0 nodes</span>
+      </section>
+      <section id="lab">
+        <div class="sectionhead">
+          <div>
+            <small class="eyebrow">SIMULATION WORKSPACE</small>
+            <h2 id="workspaceTitle">Live simulation</h2>
+          </div>
+          <div class="actions">
+            <button data-action="scenarios" data-icon="layers">
+              Load scenario</button
+            ><button data-action="admit" data-icon="plus">Admit patient</button
+            ><button class="primary" data-action="both" data-icon="play">
+              Treat next
+            </button>
+          </div>
         </div>
-      </div>
-
-      <div class="tree-wrap">
-        <svg id="heapSvg" viewBox="0 0 720 240" role="img"
-             aria-label="Binary heap drawn as a tree">
-          <defs>
-            <!-- Soft shadow under every node, so the graph reads as layered -->
-            <filter id="nodeShadow" x="-60%" y="-60%" width="220%" height="220%">
-              <feDropShadow dx="0" dy="2" stdDeviation="2.4"
-                            flood-color="#3a4250" flood-opacity="0.16" />
-            </filter>
-          </defs>
-          <g id="guideLayer"></g>
-          <g id="edgeLayer"></g>
-          <g id="nodeLayer"></g>
-        </svg>
-        <div class="tree-empty" id="heapEmpty">
-          <p class="empty-title">The heap is empty</p>
-          <p class="empty-hint">Registered patients appear here as a binary tree.</p>
+        <div id="stats"></div>
+        <div id="automation" hidden></div>
+        <div class="workspace">
+          <section class="panel queue">
+            <div class="panelhead">
+              <small class="eyebrow">ARRIVAL ORDER</small>
+              <h3>Traditional FIFO</h3>
+              <p>First in, first out</p>
+            </div>
+            <div id="fifo" class="list"></div>
+            <button class="panelbtn" data-action="fifo">
+              Treat FIFO only →
+            </button>
+          </section>
+          <section class="panel playground">
+            <div class="panelhead">
+              <small class="eyebrow">BINARY MIN-HEAP</small>
+              <h3>Heap playground</h3>
+              <select id="mode" aria-label="Explanation mode">
+                <option>Beginner</option>
+                <option>Developer</option>
+              </select>
+            </div>
+            <div class="canvas">
+              <div class="canvaslabel">
+                <i></i> <span id="nodeCount"></span>
+              </div>
+              <div class="viewport">
+                <svg id="heapSvg" aria-label="Interactive priority heap">
+                  <g id="guideLayer"></g>
+                  <g id="edgeLayer"></g>
+                  <g id="nodeLayer"></g>
+                </svg>
+              </div>
+              <p id="empty" hidden>Admit a patient to start the tree.</p>
+              <div class="zoom">
+                <button data-action="minus" aria-label="Zoom out">−</button
+                ><button data-action="fit">Fit</button
+                ><button data-action="plus" aria-label="Zoom in">+</button
+                ><button
+                  data-action="full"
+                  aria-label="Fullscreen canvas"
+                  data-icon="maximize"
+                ></button>
+              </div>
+            </div>
+            <div class="legend" id="legend"></div>
+          </section>
+          <section class="panel queue">
+            <div class="panelhead">
+              <small class="eyebrow">PRIORITY ORDER</small>
+              <h3>PulseHeap queue</h3>
+              <p>Highest urgency first</p>
+            </div>
+            <div id="heap" class="list"></div>
+            <button class="panelbtn" data-action="heap">
+              Treat PulseHeap only →
+            </button>
+          </section>
         </div>
-      </div>
-
-      <p class="tree-hint">Scroll the diagram sideways to see the whole tree.</p>
-
-      <h3 class="array-title">Array form of the heap</h3>
-      <ol class="heap-array" id="heapArray"></ol>
-
-      <ul class="legend" aria-label="Triage colour legend">
-        <li class="lv1"><i></i>1 Critical</li>
-        <li class="lv2"><i></i>2 Emergent</li>
-        <li class="lv3"><i></i>3 Urgent</li>
-        <li class="lv4"><i></i>4 Less urgent</li>
-        <li class="lv5"><i></i>5 Non-urgent</li>
-      </ul>
-    </section>
-
-  </main>
-
-  <!-- ================================================================
-       Plain-English explanation: collapsed by default so it never
-       takes over the page
-       ================================================================ -->
-  <details class="explain">
-    <summary class="explain-summary">
-      <span class="explain-summary-text">
-        <span class="explain-title">How this page works — in plain English</span>
-        <span class="explain-sub">Tech stack, the idea, and why a heap is fast. No frameworks, no build step, no database.</span>
-      </span>
-      <span class="chev" aria-hidden="true"></span>
-    </summary>
-
-    <div class="explain-body">
-      <div class="explain-grid">
-        <article class="explain-card">
-          <span class="explain-kicker">Tech stack</span>
-          <h3>HTML, CSS and JavaScript</h3>
-          <ul class="explain-list">
-            <li><b>HTML</b> — the skeleton: panels, the form and the drawing canvas.</li>
-            <li><b>CSS</b> — the paint: colours, spacing, rounded cards and the smooth motion.</li>
-            <li><b>JavaScript</b> — the brain: keeps the heap in memory and redraws the page.</li>
-          </ul>
-        </article>
-
-        <article class="explain-card">
-          <span class="explain-kicker">The idea</span>
-          <h3>A queue where the sickest is always first</h3>
-          <p>A <span class="glossary" tabindex="0" data-tip="A tree-shaped queue where every parent is at least as urgent as its children, so the root is always the highest priority item.">min-heap</span>
-            is a tree-shaped queue. The most urgent patient sits at the top,
-            so finding them is instant. Adding or removing someone only walks one root-to-leaf
-            path, which is why it stays fast — <code>O(log n)</code> — even with hundreds of patients.</p>
-          <p class="explain-rules"><b>Rule 1</b> lower triage level wins &middot;
-            <b>Rule 2</b> same level &rarr; earlier arrival wins.</p>
-        </article>
-
-        <article class="explain-card">
-          <span class="explain-kicker">One click, step by step</span>
-          <h3>From form to animation</h3>
-          <ol class="explain-steps">
-            <li>The form is checked and turned into a patient object.</li>
-            <li><code>heap.insert(patient)</code> updates the array and returns a list of steps.</li>
-            <li>The page replays those steps: compare, swap, compare…</li>
-            <li>Tree, array chips and waiting list all redraw together.</li>
-          </ol>
-        </article>
-      </div>
-
-      <div class="explain-table">
-        <h3>Why a heap beats keeping the list sorted</h3>
-        <p>n = patients waiting. A sorted array is easy to read but expensive to change;
-          the heap trades a tiny bit of reading work for much cheaper inserts and removals.</p>
-        <table class="cost">
-          <caption class="visually-hidden">Operation cost: sorted array versus min-heap</caption>
-          <thead>
-            <tr><th scope="col">Task</th><th scope="col">Sorted array</th><th scope="col">Min-heap</th></tr>
-          </thead>
-          <tbody>
-            <tr><th scope="row">See who is next</th><td>O(1)</td><td class="win">O(1)</td></tr>
-            <tr><th scope="row">Add a patient</th><td>O(n) — shift everyone</td><td class="win">O(log n) — bubble up</td></tr>
-            <tr><th scope="row">Treat the next patient</th><td>O(n) — shift everyone</td><td class="win">O(log n) — sink down</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p class="explain-foot">
-        Reading the code? <code>heap.js</code> is only the data structure,
-        <code>tree.js</code> draws the picture and <code>app.js</code> is the page.
-        <code>README.md</code> has a plain-English walkthrough for teammates and viva questions.
-      </p>
-    </div>
-  </details>
-
-  <footer class="site-footer">
-    <p><strong>PulseHeap</strong> &middot; DSA project &middot; min-heap priority queue &middot; plain HTML, CSS and JavaScript — no libraries.</p>
-  </footer>
-
-  <!-- Load order matters: heap.js (data) → tree.js (drawing) → app.js (page) -->
-  <script src="heap.js"></script>
-  <script src="tree.js"></script>
-  <script src="app.js"></script>
-</body>
+        <section class="playback panel">
+          <div>
+            <small class="eyebrow">OPERATION PLAYBACK</small>
+            <p id="explanation" role="status"></p>
+          </div>
+          <div class="buttons" id="transport"></div>
+          <div class="controls">
+            <input
+              id="timeline"
+              type="range"
+              min="0"
+              max="0"
+              value="0"
+              aria-label="Algorithm step"
+            /><output id="step"></output
+            ><select id="operations" aria-label="Operation history"></select
+            ><label><input id="motion" type="checkbox" /> Animate</label>
+          </div>
+          <div class="trace" id="trace" aria-label="Execution events"></div>
+        </section>
+        <div id="developer" class="panel" hidden></div>
+        <div class="actions lower">
+          <button data-action="undo" data-icon="undo">Undo</button
+          ><button data-action="demo" data-icon="play">Guided demo</button
+          ><input
+            id="search"
+            type="search"
+            placeholder="Filter patients"
+            aria-label="Filter patients"
+          />
+        </div>
+      </section>
+      <section id="insights" hidden></section>
+      <section id="about" hidden class="panel article">
+        <small class="eyebrow">ABOUT THE PROJECT</small>
+        <h2>The Priority Lab</h2>
+        <p>
+          When a critical patient arrives after someone with a minor injury, who
+          gets the next treatment slot? PulseHeap lets you try both scheduling
+          rules with the same patients.
+        </p>
+        <h3>Why a min-heap?</h3>
+        <p>
+          The smallest assigned priority stays at the root. Reading it takes
+          O(1). Admission and extraction follow one path through a complete
+          binary tree, taking O(log n). Arrival sequence breaks ties.
+        </p>
+        <h3>Inside the lab</h3>
+        <p>
+          The project team built the simulation with vanilla JavaScript, HTML,
+          CSS and SVG. Each arrival advances the shared clock by one minute.
+          Each treatment action advances it by five.
+        </p>
+        <a href="SRS.md">Project specification</a> ·
+        <a href="classic.html">Original simulation and tour</a> ·
+        <a href="https://github.com/Abhi-109/Pulse-Heap">GitHub repository</a>
+      </section>
+    </main>
+    <footer>
+      <strong>PulseHeap</strong
+      ><span
+        >Educational simulation · Priorities are assigned for demonstration. For
+        learning only.</span
+      >
+    </footer>
+    <dialog id="dialog">
+      <button class="close" aria-label="Close dialog" data-action="close">
+        ×
+      </button>
+      <div id="dialogBody"></div>
+    </dialog>
+    <script src="heap.js"></script>
+    <script src="tree.js"></script>
+    <script src="simulation.js"></script>
+    <script src="lab.js"></script>
+  </body>
 </html>

@@ -78,24 +78,25 @@
 
     var maxDepth = Math.floor(Math.log2(n));      // deepest level
     var maxSlots = Math.pow(2, maxDepth);         // nodes that row could hold
-    var slot = (TREE_W - PAD_X * 2) / maxSlots;   // px available per node
+    var width = Math.max(Math.min(TREE_W, t.svg.clientWidth || TREE_W), maxSlots * 84 + PAD_X * 2);
+    var slot = (width - PAD_X * 2) / maxSlots;   // px available per node
     // Shrink the circles as the tree gets wide so nodes never overlap.
     var r = Math.max(9, Math.min(NODE_R_MAX, Math.floor(slot / 2) - 5));
-    var rowH = maxDepth === 0 ? 0 : Math.min(86, (330 - TOP_Y) / maxDepth);
+    var rowH = maxDepth === 0 ? 0 : 90;
 
     for (var i = 0; i < n; i++) {
       var depth = Math.floor(Math.log2(i + 1));
       var first = Math.pow(2, depth) - 1;         // index of the leftmost node
       var k = i - first;                          // position within the row
       var count = Math.pow(2, depth);
-      var x = PAD_X + ((k + 0.5) / count) * (TREE_W - PAD_X * 2);
+      var x = PAD_X + ((k + 0.5) / count) * (width - PAD_X * 2);
       var y = TOP_Y + depth * rowH;
       positions.set(arr[i].id, { x: x, y: y, index: i });
     }
 
     var h = TOP_Y + maxDepth * rowH + r + 36;      // extra room for name labels
     return {
-      w: TREE_W, h: h, r: r, positions: positions,
+      w: width, h: h, r: r, positions: positions,
       maxDepth: maxDepth, rowH: rowH,
     };
   }
@@ -133,6 +134,12 @@
     idx.setAttribute('y', String(r + 27));
     idx.textContent = '#0';
 
+    g.dataset.patient = p.id;
+    g.setAttribute('tabindex','0');
+    g.setAttribute('role','button');
+    var title = document.createElementNS(SVG_NS,'title');
+    title.textContent = p.name + ' ? ' + p.condition;
+    g.appendChild(title);
     g.appendChild(ring);
     g.appendChild(dot);
     g.appendChild(lvl);
@@ -182,10 +189,13 @@
     var targets = layout.positions;
     var dur = reduceMotion ? 0 : duration;
 
-    function setPos(id, x, y) {
+    function setPos(id, x, y, scale) {
       t.pos.set(id, { x: x, y: y });
       var g = t.nodes.get(id);
-      if (g) g.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')');
+      if (!g) return;
+      var lift = scale && scale !== 1 ? ' scale(' + scale.toFixed(3) + ')' : '';
+      g.setAttribute('transform',
+        'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')' + lift);
     }
 
     if (dur <= 0) {
@@ -202,14 +212,24 @@
     });
 
     var startTime = performance.now();
-    var easeOut = function (x) { return 1 - Math.pow(1 - x, 3); };
+
+    // A very gentle overshoot (about 4%) instead of a hard stop, so a swap
+    // reads as a soft landing rather than a snap.
+    var easeOut = function (x) {
+      var c1 = 1;
+      var c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    };
 
     function frame(now) {
       var progress = Math.min(1, (now - startTime) / dur);
       var k = easeOut(progress);
+      // Nodes being compared or swapped lift slightly mid-flight, then settle.
+      var lift = Math.sin(Math.PI * progress);
       targets.forEach(function (target, id) {
         var f = from.get(id);
-        setPos(id, f.x + (target.x - f.x) * k, f.y + (target.y - f.y) * k);
+        var scale = t.highlight.has(id) ? 1 + 0.06 * lift : 1;
+        setPos(id, f.x + (target.x - f.x) * k + (target.y === f.y ? 0 : Math.sign(target.y - f.y) * 12 * Math.sin(Math.PI * k)), f.y + (target.y - f.y) * k, scale);
       });
       syncEdges();
       if (progress < 1) {
@@ -329,6 +349,9 @@
       g.querySelector('.ring').setAttribute('r', layout.r + 6);
       g.querySelector('.lvl').setAttribute('font-size', String(Math.max(10, Math.min(13, layout.r))));
 
+      var patient = arr[target.index];
+      for (var level = 1; level <= 5; level++) g.classList.toggle('lv' + level, patient.level === level);
+      g.querySelector('.lvl').textContent = patient.level;
       var name = g.querySelector('.name');
       name.setAttribute('y', String(layout.r + 15));
       name.setAttribute('font-size', layout.r < 14 ? '9' : '10.5');

@@ -325,7 +325,7 @@ class MinHeap {
         const cmp = comparePatients(this.heap[right], this.heap[smallest]);
         steps.push({
           type: 'compare',
-          i: parent,
+          i: smallest,
           j: right,
           message:
             cmp < 0
