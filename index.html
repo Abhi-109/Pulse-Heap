@@ -6,6 +6,14 @@
     <title>PulseHeap · The Priority Lab</title>
     <link rel="icon" href="static/favicon.svg" />
     <link rel="stylesheet" href="lab.css" />
+    <script>
+      // Apply the saved theme before paint so no light flash appears.
+      try {
+        var saved = JSON.parse(localStorage.getItem("pulseheap.lab.2"));
+        if (saved && saved.prefs && saved.prefs.dark)
+          document.documentElement.classList.add("dark");
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <header>
@@ -155,14 +163,14 @@
                 <button
                   data-action="play"
                   data-icon="play"
-                  title="Play"
-                  aria-label="Play"
+                  title="Play — Space"
+                  aria-label="Play (Space)"
                 ></button>
                 <button
                   data-action="pause"
                   data-icon="pause"
-                  title="Pause"
-                  aria-label="Pause"
+                  title="Pause — Space"
+                  aria-label="Pause (Space)"
                 ></button>
                 <button
                   data-action="undo"

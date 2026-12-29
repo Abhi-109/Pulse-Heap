@@ -51,6 +51,29 @@ const { pathToFileURL } = require("node:url");
     await verifyTree();
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
+    // Light mode keeps its original forest-green identity.
+    const light = await inspect(() => {
+      const cs = (sel, prop) => getComputedStyle(document.querySelector(sel))[prop];
+      return {
+        bg: getComputedStyle(document.body).backgroundColor,
+        hero: cs("#hero", "backgroundColor"),
+        panel: cs(".panel", "backgroundColor"),
+        canvas: cs(".canvas", "backgroundColor"),
+        primary: cs("#lab .primary", "backgroundColor"),
+        edge: cs(".edge", "stroke"),
+        lv1: getComputedStyle(document.querySelector(".lv1")).getPropertyValue("--c").trim(),
+        dark: document.documentElement.classList.contains("dark"),
+      };
+    });
+    console.log("light " + JSON.stringify(light));
+    assert.equal(light.dark, false);
+    assert.equal(light.bg, "rgb(245, 247, 245)");
+    assert.equal(light.hero, "rgb(24, 62, 53)");
+    assert.equal(light.panel, "rgb(255, 255, 255)");
+    assert.equal(light.canvas, "rgb(237, 243, 239)");
+    assert.equal(light.primary, "rgb(24, 62, 53)");
+    assert.equal(light.edge, "rgb(139, 165, 152)");
+    assert.equal(light.lv1, "#dc5260");
     fs.mkdirSync("docs", { recursive: true });
     await page.screenshot({ path: "docs/lab-desktop.png", fullPage: true });
     for (const width of [900, 390]) {
@@ -229,6 +252,47 @@ const { pathToFileURL } = require("node:url");
     assert.equal(await inspect(()=>JSON.stringify(room.state)),personalRoom);
     for (let i=0;i<8;i++) { await action("admit");await action("sample"); }
     assert.deepEqual(await inspect(()=>room.state.fifo.slice(1).map(p=>p.name).sort()),demoPatients.map(p=>p[0]).sort());
+    // Spacebar playback: uses the shared transport, never restarts a run.
+    await page.locator("#manual").check();
+    await action("both");
+    await page.evaluate(() => document.activeElement.blur());
+    assert.equal(await inspect(() => playing), false);
+    const speedBefore = await inspect(() => prefs.speed);
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(120);
+    assert.equal(await inspect(() => playing), true);
+    assert.equal(
+      await inspect(
+        () => document.querySelector('#transport [data-action="pause"]').disabled,
+      ),
+      false,
+    );
+    await page.keyboard.press("Space");
+    assert.equal(await inspect(() => playing), false);
+    const pausedAt = await inspect(() => index);
+    await page.waitForTimeout(400);
+    assert.equal(await inspect(() => index), pausedAt);
+    // Theme switching must not reset the simulation or the current step.
+    await page.locator('[data-action="theme"]').click();
+    assert.equal(await inspect(() => index), pausedAt);
+    assert.equal(await inspect(() => prefs.speed), speedBefore);
+    await page.locator('[data-action="theme"]').click();
+    // A finished run stays finished when Space is pressed.
+    await action("skip");
+    await page.evaluate(() => document.activeElement.blur());
+    const lastFrame = await inspect(() => index);
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(150);
+    assert.equal(await inspect(() => playing), false);
+    assert.equal(await inspect(() => index), lastFrame);
+    // Typing space in an input field must not touch playback.
+    await page.locator("#search").focus();
+    await page.keyboard.press("Space");
+    assert.equal(await inspect(() => playing), false);
+    assert.equal(await page.locator("#search").inputValue(), " ");
+    await page.locator("#search").fill("");
+    await page.evaluate(() => document.activeElement.blur());
+    await page.locator("#manual").uncheck();
     // Full-screen playground: shared state, ordered toolbar, visible legend.
     await action("full");
     await page.waitForTimeout(400);
@@ -266,6 +330,13 @@ const { pathToFileURL } = require("node:url");
       await page.locator('#fsToolbar [data-action="prev"]').click();
       await verifyTree();
       assert.equal(await page.locator("#fsLive button").isVisible(), true);
+      // Spacebar drives the same transport in full screen.
+      await page.evaluate(() => document.activeElement.blur());
+      await page.keyboard.press("Space");
+      await page.waitForTimeout(120);
+      assert.equal(await inspect(() => playing), true);
+      await page.keyboard.press("Space");
+      assert.equal(await inspect(() => playing), false);
       await page.locator('#fsToolbar [data-action="next"]').click();
       await verifyTree();
       await page.locator('#fsToolbar [data-action="prev"]').click();
@@ -311,6 +382,48 @@ const { pathToFileURL } = require("node:url");
       await page.waitForTimeout(400);
       assert.equal(await inspect(() => !!document.fullscreenElement), false);
     }
+    // Dark theme: neutral black tokens, priority accents, persistence.
+    await action("scenarios");
+    await page.locator('[data-scenario="2"]').click();
+    await page.locator('[data-action="theme"]').click();
+    await page.waitForTimeout(250);
+    const dark = await inspect(() => ({
+      dark: document.documentElement.classList.contains("dark"),
+      bg: getComputedStyle(document.body).backgroundColor,
+      card: getComputedStyle(document.querySelector(".panel")).backgroundColor,
+      canvas: getComputedStyle(document.querySelector(".canvas"))
+        .backgroundColor,
+      ink: getComputedStyle(document.body).color,
+      edge: document.querySelector(".edge")
+        ? getComputedStyle(document.querySelector(".edge")).stroke
+        : null,
+      key: !!document.querySelector("kbd.key"),
+      playTitle: document.querySelector('#transport [data-action="play"]')
+        .title,
+      pauseTitle: document.querySelector('#transport [data-action="pause"]')
+        .title,
+    }));
+    console.log("dark " + JSON.stringify(dark));
+    assert.equal(dark.dark, true);
+    assert.equal(dark.bg, "rgb(9, 9, 11)");
+    assert.equal(dark.card, "rgb(20, 20, 22)");
+    assert.equal(dark.canvas, "rgb(5, 5, 6)");
+    assert.equal(dark.ink, "rgb(250, 250, 250)");
+    assert.equal(dark.edge, "rgb(63, 63, 70)");
+    assert.equal(dark.key, true);
+    assert.equal(dark.playTitle, "Play — Space");
+    assert.equal(dark.pauseTitle, "Pause — Space");
+    await page.reload();
+    assert.equal(
+      await inspect(() => document.documentElement.classList.contains("dark")),
+      true,
+    );
+    await page.locator('[data-action="theme"]').click();
+    await page.waitForTimeout(250);
+    assert.equal(
+      await inspect(() => getComputedStyle(document.body).backgroundColor),
+      "rgb(245, 247, 245)",
+    );
     await page.goto(pathToFileURL(path.resolve("classic.html")).href);
     await page.locator("#demoBtn").click();
     await page.locator("#demoBtn").click();
