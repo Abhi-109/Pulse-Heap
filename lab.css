@@ -22,25 +22,106 @@
 [hidden] {
   display: none !important;
 }
+/* ---------------------------------------------------------------------------
+   Theme tokens. Every colour in the interface comes from this block.
+   Light keeps the forest-green identity. Dark is a neutral black theme.
+   --------------------------------------------------------------------------- */
 :root {
+  /* Surfaces */
   --bg: #f5f7f5;
   --paper: #fff;
+  --elevated: #fff;
+  --soft: #edf3ef;
+  --hover: #edf3ef;
+  --selected: #edf3ef;
+
+  /* Text */
   --ink: #17382f;
   --muted: #596e64;
+  --faint: #7d8f86;
+
+  /* Borders */
   --line: #dfe7e1;
-  --soft: #edf3ef;
+  --line-soft: #e8efea;
+  --line-active: #c9d8cf;
+
+  /* Accent */
   --green: #28775e;
+  --primary-bg: #183e35;
+  --primary-ink: #fff;
+  --brand-bg: #183e35;
+  --brand-ink: #fff;
+  --focus: #65a58a;
+
+  /* Hero band */
+  --hero-bg: #183e35;
+  --hero-ink: #fff;
+  --hero-muted: #b8d7c8;
+  --hero-text: #d3e4da;
+  --hero-accent: #92cbae;
+  --hero-grid: #ffffff09;
+  --hero-line: #9ed0b2;
+
+  /* Heap canvas */
+  --canvas: var(--soft);
+  --canvas-dot: #90a99b70;
+  --edge-line: #8ba598;
+
+  /* Depth */
+  --backdrop: #14291f66;
+  --shadow-soft: 0 4px 14px #17382f14;
+  --shadow-float: 0 10px 28px #17382f1f;
+
   color-scheme: light;
 }
 html.dark {
-  --bg: #14211c;
-  --paper: #1c3028;
-  --ink: #edf5ee;
-  --muted: #b0c6b8;
-  --line: #385046;
-  --soft: #233e32;
-  --green: #8cc9a9;
+  /* Surfaces */
+  --bg: #09090b;
+  --paper: #141416;
+  --elevated: #1a1a1d;
+  --soft: #101012;
+  --hover: #222226;
+  --selected: #27272a;
+
+  /* Text */
+  --ink: #fafafa;
+  --muted: #a1a1aa;
+  --faint: #71717a;
+
+  /* Borders */
+  --line: #27272a;
+  --line-soft: #202024;
+  --line-active: #3f3f46;
+
+  /* Accent: restrained emerald */
+  --green: #34d399;
+  --primary-bg: #34d399;
+  --primary-ink: #04140e;
+  --brand-bg: #10b981;
+  --brand-ink: #04140e;
+  --focus: #34d399;
+
+  /* Hero band */
+  --hero-bg: #101012;
+  --hero-ink: #fafafa;
+  --hero-muted: #a1a1aa;
+  --hero-text: #a1a1aa;
+  --hero-accent: #34d399;
+  --hero-grid: #ffffff08;
+  --hero-line: #34d399;
+
+  /* Heap canvas */
+  --canvas: #050506;
+  --canvas-dot: #26262a;
+  --edge-line: #3f3f46;
+
+  /* Depth */
+  --backdrop: #000000cc;
+  --shadow-soft: 0 4px 14px #00000080;
+  --shadow-float: 0 10px 28px #000000a6;
+
   color-scheme: dark;
+  scrollbar-color: #3f3f46 #09090b;
 }
 body {
   margin: 0;
@@ -77,7 +158,7 @@ button {
     transform 0.18s;
 }
 button:hover {
-  background: var(--soft);
+  background: var(--hover);
 }
 button:active {
   transform: translateY(1px);
@@ -91,8 +172,23 @@ a:focus-visible,
 select:focus-visible,
 input:focus-visible,
 .node:focus-visible {
-  outline: 3px solid #65a58a;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
+}
+/* Short, subtle colour fade when the theme changes. */
+body,
+header,
+footer,
+.panel,
+.article,
+#stats,
+#hero,
+.canvas 
+{
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
 }
 svg.icon {
   width: 17px;
@@ -132,8 +228,8 @@ header {
 .mark {
   display: grid;
   place-items: center;
-  background: #183e35;
-  color: white;
+  background: var(--brand-bg);
+  color: var(--brand-ink);
   width: 33px;
   height: 33px;
   border-radius: 9px;
@@ -160,7 +256,7 @@ nav button,
   font-size: 13px;
 }
 .active {
-  background: var(--soft);
+  background: var(--selected);
   color: var(--green);
 }
 .utilities {
@@ -182,7 +278,7 @@ nav button,
   display: inline-block;
   width: 7px;
   height: 7px;
-  background: #65a58a;
+  background: var(--green);
   border-radius: 50%;
   margin-right: 6px;
 }
@@ -191,10 +287,13 @@ main {
   margin: auto;
   padding: 22px 3.5vw 35px;
 }
+html.dark #hero {
+  border: 1px solid var(--line);
+}
 #hero {
   border-radius: 15px;
-  background: #183e35;
-  color: #fff;
+  background: var(--hero-bg);
+  color: var(--hero-ink);
   padding: 28px 36px;
   display: flex;
   align-items: center;
@@ -217,7 +316,7 @@ main {
   color: var(--muted);
 }
 #hero .eyebrow {
-  color: #b8d7c8;
+  color: var(--hero-muted);
 }
 h1,
 h2,
@@ -232,21 +331,21 @@ h1 {
   margin: 7px 0 9px;
 }
 h1 span {
-  color: #92cbae;
+  color: var(--hero-accent);
 }
 #hero p {
   line-height: 1.55;
-  color: #d3e4da;
+  color: var(--hero-text);
   margin: 0;
 }
 .monitor {
   width: 32%;
   padding: 12px 20px;
   background-image:
-    linear-gradient(#ffffff09 1px, transparent 1px),
-    linear-gradient(90deg, #ffffff09 1px, transparent 1px);
+    linear-gradient(var(--hero-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hero-grid) 1px, transparent 1px);
   background-size: 16px 16px;
-  color: #a2ceb7;
+  color: var(--hero-muted);
 }
 .monitor small {
   display: block;
@@ -260,7 +359,7 @@ h1 span {
   height: 68px;
 }
 .monitor path {
-  stroke: #9ed0b2;
+  stroke: var(--hero-line);
   stroke-width: 2.2;
   fill: none;
 }
@@ -277,8 +376,11 @@ h2 {
 }
 .primary,
 .primary:hover {
-  background: #183e35;
-  color: white;
+  background: var(--primary-bg);
+  color: var(--primary-ink);
+}
+.primary:hover {
+  filter: brightness(1.08);
 }
 .actions button {
   font-size: 13px;
@@ -379,7 +481,7 @@ h2 {
 }
 .patient.selected,
 .patient:first-child {
-  background: var(--soft);
+  background: var(--selected);
 }
 .patient strong,
 .patient small {
@@ -426,6 +528,22 @@ h2 {
 .lv5 {
   --c: #558ac9;
 }
+/* Dark mode uses brighter priority colours for contrast on charcoal. */
+html.dark .lv1 {
+  --c: #f87171;
+}
+html.dark .lv2 {
+  --c: #fb923c;
+}
+html.dark .lv3 {
+  --c: #facc15;
+}
+html.dark .lv4 {
+  --c: #34d399;
+}
+html.dark .lv5 {
+  --c: #60a5fa;
+}
 .panelbtn {
   border: 0;
   border-top: 1px solid var(--line);
@@ -447,8 +565,8 @@ h2 {
 }
 .canvas {
   position: relative;
-  background-color: var(--soft);
-  background-image: radial-gradient(#90a99b70 0.9px, transparent 1px);
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--canvas-dot) 0.9px, transparent 1px);
   background-size: 14px 14px;
   min-height: 270px;
   flex: 1;
@@ -532,7 +650,7 @@ h2 {
   stroke-width: 2;
 }
 .edge {
-  stroke: #8ba598;
+  stroke: var(--edge-line);
   stroke-width: 2;
 }
 .guide,
@@ -605,8 +723,11 @@ dialog {
   width: min(440px, 92vw);
   padding: 26px;
 }
+dialog {
+  box-shadow: var(--shadow-float);
+}
 dialog::backdrop {
-  background: #14291f66;
+  background: var(--backdrop);
 }
 .close {
   float: right;
@@ -939,7 +1060,7 @@ th {
   height: 100vh;
   width: 100vw;
   min-height: 0;
-  background-color: var(--bg);
+  background-color: var(--canvas);
 }
 .canvas:fullscreen::backdrop {
   background: var(--bg);
@@ -963,8 +1084,8 @@ th {
   top: 12px;
   right: 14px;
   z-index: 6;
-  background: var(--paper);
-  box-shadow: 0 4px 14px #17382f14;
+  background: var(--elevated);
+  box-shadow: var(--shadow-soft);
 }
 .canvas:fullscreen .fslive {
   display: flex;
@@ -987,7 +1108,7 @@ th {
   padding: 9px 18px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--paper);
+  background: var(--elevated);
   font-size: 12px;
   z-index: 5;
 }
@@ -1002,8 +1123,8 @@ th {
   padding: 7px 10px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--paper);
-  box-shadow: 0 10px 28px #17382f1f;
+  background: var(--elevated);
+  box-shadow: var(--shadow-float);
   z-index: 5;
 }
 .fstoolbar button {
@@ -1060,4 +1181,65 @@ th {
   .fsspeed > span {
     display: none;
   }
+}
+
+/* --- Keyboard shortcut keycap and dark-mode finishing ------------------ */
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 23px;
+  padding: 0 7px;
+  margin: 0 3px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--faint);
+  pointer-events: none;
+  font:
+    600 10px "JetBrains Mono",
+    monospace;
+  letter-spacing: 0.4px;
+  user-select: none;
+}
+html.dark .dot {
+  fill: color-mix(in srgb, var(--c) 16%, #08080a);
+}
+html.dark .node text {
+  paint-order: stroke;
+  stroke: #05050699;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+html.dark .zoom,
+html.dark .trace button {
+  background: var(--paper);
+  border-color: var(--line);
+}
+html.dark .stat svg {
+  background: var(--elevated);
+}
+html.dark #stats,
+html.dark .panel,
+html.dark .playback,
+html.dark .article,
+html.dark #automation,
+html.dark #insights {
+  box-shadow: inset 0 1px 0 #ffffff08;
+}
+html.dark .canvas:fullscreen::backdrop {
+  background: var(--canvas);
+}
+html.dark .canvaslabel,
+html.dark .live {
+  color: var(--green);
+}
+html.dark .fslegend,
+html.dark .fstoolbar {
+  border-color: var(--line-active);
+}
+html.dark .edge {
+  stroke-width: 1.6;
 }

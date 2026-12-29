@@ -128,6 +128,21 @@ function play() {
     (record.frames[index].type === "swap" ? 750 : 460) / prefs.speed,
   );
 }
+// Space toggles the same playback engine the buttons use.
+// A finished run stays finished: Space never restarts it.
+function togglePlayback() {
+  if ($("lab").hidden) return false;
+  if (playing) {
+    pause();
+    draw();
+    return true;
+  }
+  if (!record || record.frames.length < 2) return false;
+  if (index >= record.frames.length - 1) return false;
+  play();
+  draw();
+  return true;
+}
 function setSpeed(value) {
   prefs.speed = +value;
   $("speed").value = prefs.speed;
@@ -987,9 +1002,25 @@ document.onkeydown = (e) => {
     e.metaKey
   )
     return;
-  if (e.target.closest(".node") && ["Enter", " "].includes(e.key)) {
+  if (e.target.closest?.(".node") && ["Enter", " "].includes(e.key)) {
     e.preventDefault();
     patientDetails(e.target.closest(".node").dataset.patient);
+    return;
+  }
+  if (e.key === " " || e.code === "Space") {
+    // Leave space alone in controls, links and editable regions.
+    if (
+      e.repeat ||
+      e.altKey ||
+      e.shiftKey ||
+      e.target.closest?.(
+        "button, a, select, input, textarea, summary, dialog, [contenteditable]",
+      )
+    )
+      return;
+    if ($("lab").hidden) return;
+    e.preventDefault();
+    togglePlayback();
     return;
   }
   const a = {
@@ -1079,11 +1110,24 @@ $("transport").innerHTML =
   ]
     .map(([a, t]) => button(a, t))
     .join("") +
+  '<kbd class="key" title="Space plays or pauses">Space</kbd>' +
   '<select id="speed" aria-label="Playback speed">' +
   [0.25, 0.5, 1, 1.5, 2, 4]
     .map((n) => '<option value="' + n + '">' + n + "×</option>")
     .join("") +
   '</select><label><input id="manual" type="checkbox"> Manual</label>';
+// Play and Pause show the shared Space shortcut in their tooltips.
+for (const [name, label] of [
+  ["play", "Play"],
+  ["pause", "Pause"],
+])
+  document
+    .querySelectorAll('[data-action="' + name + '"]')
+    .forEach((b) => {
+      b.title = label + " — Space";
+      if (b.getAttribute("aria-label"))
+        b.setAttribute("aria-label", label + " (Space)");
+    });
 $("manual").checked = prefs.manual;
 $("manual").onchange = (e) => {
   prefs.manual = e.target.checked;
