@@ -21,7 +21,7 @@ const { pathToFileURL } = require("node:url");
     await page.goto(pathToFileURL(path.resolve("index.html")).href);
     const action = (a) =>
       page
-        .locator('[data-action="' + a + '"]')
+        .locator('[data-action="' + a + '"]:visible')
         .first()
         .click();
     const inspect = (fn) => page.evaluate(fn);
@@ -44,7 +44,8 @@ const { pathToFileURL } = require("node:url");
         ),
         true,
       );
-    const { demoPatients, rushPatients } = require("../demo-patients.js");
+    const { demoPatients, classicDemoPatients, rushPatients } =
+      require("../demo-patients.js");
     assert.deepEqual(await inspect(() => room.state.fifo.map(p => [p.name,p.condition,p.level,p.age])),demoPatients);
     assert.equal(await inspect(() => new Set(room.state.fifo.map(p=>p.id)).size),8);
     await verifyTree();
@@ -97,7 +98,63 @@ const { pathToFileURL } = require("node:url");
     }
     await action("prev");
     await verifyTree();
-    await action("live");
+    // Previous/Next replay frozen snapshots and never touch the committed room.
+    const committed = await inspect(() => JSON.stringify(room.state));
+    const frameCount = await inspect(() => record.frames.length);
+    for (let n = 0; n < frameCount; n++) {
+      if (
+        await inspect(
+          () =>
+            document.querySelector('#transport [data-action="prev"]').disabled,
+        )
+      )
+        break;
+      await action("prev");
+      await verifyTree();
+      assert.equal(
+        await inspect(
+          () =>
+            [...document.querySelectorAll("#fifo .patient")].length ===
+            record.frames[index].fifo.length,
+        ),
+        true,
+      );
+      assert.equal(
+        await inspect(
+          () =>
+            document.getElementById("step").textContent ===
+            index + 1 + " / " + record.frames.length,
+        ),
+        true,
+      );
+    }
+    assert.equal(
+      await inspect(
+        () =>
+          document.querySelector('#transport [data-action="prev"]').disabled,
+      ),
+      true,
+    );
+    for (let n = 0; n < frameCount; n++) {
+      if (
+        await inspect(
+          () =>
+            document.querySelector('#transport [data-action="next"]').disabled,
+        )
+      )
+        break;
+      await action("next");
+      await verifyTree();
+    }
+    assert.equal(
+      await inspect(
+        () =>
+          document.querySelector('#transport [data-action="next"]').disabled,
+      ),
+      true,
+    );
+    assert.equal(await inspect(() => JSON.stringify(room.state)), committed);
+    if (await inspect(() => inspection())) await action("live");
     await action("replay");
     await action("reset");
     await page.waitForTimeout(550);
@@ -150,19 +207,115 @@ const { pathToFileURL } = require("node:url");
     assert.equal(await inspect(() => room.state.counter), 1);
     await action("scenarios");
     await page.locator('[data-scenario="3"]').click();
-    for (let n=0;n<10;n++) await action("autoSkip");
+    for (let n = 0; n < rushPatients.length; n++) await action("autoSkip");
     await action("autoStop");
+    assert.equal(rushPatients.length, 7);
     assert.deepEqual(await inspect(()=>room.state.fifo.map(p=>p.name)),rushPatients.map(p=>p[0]));
+    assert.equal(await inspect(() => room.state.heap.length), 7);
+    assert.equal(
+      await inspect(() => document.querySelectorAll("#nodeLayer .node").length),
+      7,
+    );
+    assert.equal(
+      await inspect(() => room.state.fifo.filter(p => p.name === "Pratham").length),
+      1,
+    );
+    assert.equal(
+      await inspect(() => room.state.fifo.some(p => p.name === "Ananya Singh")),
+      false,
+    );
     await page.reload();
     await action("scenarios");await action("restoreRoom");
     assert.equal(await inspect(()=>JSON.stringify(room.state)),personalRoom);
     for (let i=0;i<8;i++) { await action("admit");await action("sample"); }
     assert.deepEqual(await inspect(()=>room.state.fifo.slice(1).map(p=>p.name).sort()),demoPatients.map(p=>p[0]).sort());
+    // Full-screen playground: shared state, ordered toolbar, visible legend.
+    await action("full");
+    await page.waitForTimeout(400);
+    const fullscreen = await inspect(() => ({
+      active: !!document.querySelector(".canvas:fullscreen"),
+      toolbar:
+        getComputedStyle(document.getElementById("fsToolbar")).display !==
+        "none",
+      legend:
+        getComputedStyle(document.getElementById("fsLegend")).display !== "none",
+      controls: [...document.querySelectorAll("#fsToolbar [data-action]")].map(
+        (b) => b.dataset.action,
+      ),
+    }));
+    console.log("full-screen " + JSON.stringify(fullscreen));
+    assert.equal(
+      fullscreen.controls.join(","),
+      "restart,prev,play,pause,undo,next,both",
+    );
+    assert.equal(
+      await inspect(
+        () => [...document.querySelectorAll("#fsLegend .lv1")].length === 1,
+      ),
+      true,
+    );
+    if (fullscreen.active) {
+      assert.equal(fullscreen.toolbar, true);
+      assert.equal(fullscreen.legend, true);
+      const roundsBefore = await inspect(() => room.state.rounds);
+      await page.locator('#fsToolbar [data-action="both"]').click();
+      await page.waitForTimeout(250);
+      while (await inspect(() => playing)) await page.waitForTimeout(250);
+      assert.equal(await inspect(() => room.state.rounds), roundsBefore + 1);
+      await verifyTree();
+      await page.locator('#fsToolbar [data-action="prev"]').click();
+      await verifyTree();
+      assert.equal(await page.locator("#fsLive button").isVisible(), true);
+      await page.locator('#fsToolbar [data-action="next"]').click();
+      await verifyTree();
+      await page.locator('#fsToolbar [data-action="prev"]').click();
+      await verifyTree();
+      await page.locator("#fsLive button").click();
+      await page.waitForTimeout(100);
+      assert.equal(await inspect(() => inspection()), false);
+      assert.equal(
+        await inspect(
+          () => document.querySelector('#fsToolbar [data-action="both"]').disabled,
+        ),
+        false,
+      );
+      await page.locator('#fsSpeed').selectOption("4");
+      assert.equal(await inspect(() => prefs.speed), 4);
+      assert.equal(await inspect(() => document.getElementById("speed").value), "4");
+      await page.screenshot({ path: "docs/lab-fullscreen.png" });
+      // Treat in full screen until the heap is empty, then undo the last one.
+      for (let n = 0; n < 12; n++) {
+        if (await inspect(() => !room.state.heap.length)) break;
+        await page.locator('#fsToolbar [data-action="both"]').click();
+        await page.waitForTimeout(120);
+      }
+      assert.equal(await inspect(() => room.state.heap.length), 0);
+      assert.equal(
+        await inspect(() => document.getElementById("empty").textContent),
+        "All patients have been treated.",
+      );
+      assert.equal(
+        await inspect(
+          () => document.querySelector('#fsToolbar [data-action="both"]').disabled,
+        ),
+        true,
+      );
+      assert.equal(await page.locator(".canvas:fullscreen").isVisible(), true);
+      const roundsEmpty = await inspect(() => room.state.rounds);
+      await page.locator('#fsToolbar [data-action="undo"]').click();
+      await page.waitForTimeout(150);
+      assert.equal(await inspect(() => room.state.rounds), roundsEmpty - 1);
+      assert.equal(await inspect(() => room.state.heap.length), 1);
+      await verifyTree();
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(400);
+      assert.equal(await inspect(() => !!document.fullscreenElement), false);
+    }
     await page.goto(pathToFileURL(path.resolve("classic.html")).href);
     await page.locator("#demoBtn").click();
     await page.locator("#demoBtn").click();
     const classic=await inspect(()=>JSON.parse(localStorage.getItem("pulseheap.v1")));
-    assert.deepEqual(classic.patients.sort((a,b)=>a.seq-b.seq).map(p=>p.name),rushPatients.map(p=>p[0]));
+    assert.deepEqual(classic.patients.sort((a,b)=>a.seq-b.seq).map(p=>p.name),classicDemoPatients.map(p=>p[0]));
     assert.deepEqual(errors, []);
     console.log(
       "Browser checks passed. Desktop/tablet/mobile layout, scenarios, treatment order and waits, replay, reset, undo, persistence and heap SVG verified.",

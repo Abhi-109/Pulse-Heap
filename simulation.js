@@ -20,7 +20,7 @@ const scenarios = [
   ],
   [
     "Emergency rush",
-    "Follow ten arrivals at controlled intervals.",
+    "Follow seven arrivals at controlled intervals.",
     rushPatients,
   ],
   [
@@ -64,7 +64,16 @@ class Room {
       heap = new MinHeap();
     heap.heap = s.heap.slice();
     heap.counter = s.counter;
-    const prior = { fifo: s.fifo.slice(), clock: s.clock };
+    // Every frame carries a full, independent snapshot of the visible state so
+    // stepping backwards never has to guess a value from the end of the run.
+    const snapshot = () => ({
+      fifo: s.fifo.slice(),
+      clock: s.clock,
+      counter: s.counter,
+      rounds: s.rounds,
+      history: { fifo: s.history.fifo.length, heap: s.history.heap.length },
+    });
+    const prior = snapshot();
     let steps = [],
       title = "";
     if (type === "admit") {
@@ -127,13 +136,15 @@ class Room {
     steps = steps.filter((e) => e.type !== "compare" || e.i !== e.j);
     s.compares += steps.filter((e) => e.type === "compare").length;
     s.swaps += steps.filter((e) => e.type === "swap").length;
+    const after = snapshot();
     return [
       { type: "start", array: before, message: title, ...prior },
-      ...eventFrames(before, steps),
+      ...eventFrames(before, steps).map((frame) => ({ ...frame, ...after })),
       {
         type: "complete",
-        array: s.heap,
+        array: s.heap.slice(),
         message: title + ". Heap order restored.",
+        ...after,
       },
     ];
   }

@@ -34,7 +34,7 @@
   };
 
   // The classic ten-patient demo uses the eight primary fixtures plus two overflow patients.
-  var DEMO_PATIENTS = rushPatients.map(function (row) {
+  var DEMO_PATIENTS = classicDemoPatients.map(function (row) {
     return { name: row[0], condition: row[1], level: row[2], age: row[3], source: 'demo' };
   });
 

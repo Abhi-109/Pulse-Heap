@@ -117,6 +117,88 @@
                   data-icon="maximize"
                 ></button>
               </div>
+              <div class="fslive" id="fsLive" hidden>
+                <button data-action="live" data-icon="activity">
+                  Return to live
+                </button>
+              </div>
+              <button
+                class="fsexit"
+                data-action="exitFullscreen"
+                aria-label="Exit full screen"
+              >
+                Exit full screen
+              </button>
+              <div
+                class="fslegend legend"
+                id="fsLegend"
+                aria-label="Priority levels"
+              ></div>
+              <div
+                class="fstoolbar"
+                id="fsToolbar"
+                role="toolbar"
+                aria-label="Playback and treatment controls"
+              >
+                <button
+                  data-action="restart"
+                  data-icon="rotate-ccw"
+                  title="Restart this operation"
+                  aria-label="Restart this operation"
+                ></button>
+                <button
+                  data-action="prev"
+                  data-icon="step-back"
+                  title="Previous step"
+                  aria-label="Previous step"
+                ></button>
+                <button
+                  data-action="play"
+                  data-icon="play"
+                  title="Play"
+                  aria-label="Play"
+                ></button>
+                <button
+                  data-action="pause"
+                  data-icon="pause"
+                  title="Pause"
+                  aria-label="Pause"
+                ></button>
+                <button
+                  data-action="undo"
+                  data-icon="undo"
+                  title="Undo the last operation"
+                  aria-label="Undo the last operation"
+                ></button>
+                <button
+                  data-action="next"
+                  data-icon="step-forward"
+                  title="Next step"
+                  aria-label="Next step"
+                ></button>
+                <label class="fsspeed"
+                  ><span data-icon="gauge" aria-hidden="true"></span>Speed<select
+                    id="fsSpeed"
+                    aria-label="Animation speed"
+                  >
+                    <option value="0.25">0.25×</option>
+                    <option value="0.5">0.5×</option>
+                    <option value="1" selected>1×</option>
+                    <option value="1.5">1.5×</option>
+                    <option value="2">2×</option>
+                    <option value="4">4×</option>
+                  </select></label
+                >
+                <span class="fsdivider" aria-hidden="true"></span>
+                <button
+                  class="primary"
+                  data-action="both"
+                  data-icon="user-check"
+                  title="Treat the next patient in both systems"
+                >
+                  Treat next
+                </button>
+              </div>
             </div>
             <div class="legend" id="legend"></div>
           </section>
