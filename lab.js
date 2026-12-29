@@ -29,6 +29,13 @@ const glyphs = {
   check: '<path d="M20 6 9 17l-5-5" />',
   repeat:
     '<path d="m17 2 4 4-4 4" />\n  <path d="M3 11v-1a4 4 0 0 1 4-4h14" />\n  <path d="m7 22-4-4 4-4" />\n  <path d="M21 13v1a4 4 0 0 1-4 4H3" />',
+  pause:
+    '<rect x="6" y="4" width="4" height="16" rx="1" />\n  <rect x="14" y="4" width="4" height="16" rx="1" />',
+  "step-back": '<path d="m15 18-6-6 6-6" />',
+  "step-forward": '<path d="m9 18 6-6-6-6" />',
+  gauge: '<path d="M12 14l4-4" />\n  <circle cx="12" cy="14" r="8" />',
+  "user-check":
+    '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />\n  <circle cx="9" cy="7" r="4" />\n  <path d="m16 11 2 2 4-4" />',
 };
 const icon = (k) =>
   '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
@@ -121,6 +128,14 @@ function play() {
     (record.frames[index].type === "swap" ? 750 : 460) / prefs.speed,
   );
 }
+function setSpeed(value) {
+  prefs.speed = +value;
+  $("speed").value = prefs.speed;
+  $("fsSpeed").value = prefs.speed;
+  // Re-time the rest of the run without moving the current step.
+  if (playing) play();
+  save();
+}
 function operate(type, arg, source) {
   if (playing || inspection()) return;
   checkpoint();
@@ -144,6 +159,14 @@ function live() {
   pause();
   record = records.at(-1);
   index = record ? record.frames.length - 1 : 0;
+  draw();
+}
+// Preview navigation: it only moves the view cursor through frozen snapshots.
+// The committed room state is never touched while inspecting a step.
+function step(delta) {
+  if (!record) return;
+  pause();
+  index = Math.max(0, Math.min(record.frames.length - 1, index + delta));
   draw();
 }
 function clearPlayback() {
@@ -435,7 +458,20 @@ function draw() {
     dev = prefs.mode === "Developer";
   document.body.classList.toggle("dev", dev);
   document.documentElement.classList.toggle("dark", prefs.dark);
-  stats({ ...s, ...record?.stats, heap: arr, fifo });
+  // Build the statistics from the frame snapshot, not from the finished run,
+  // so counters, queue sizes and treatment totals match the visible step.
+  stats({
+    ...s,
+    counter: f?.counter ?? s.counter,
+    clock,
+    rounds: f?.rounds ?? s.rounds,
+    fifo,
+    heap: arr,
+    history: {
+      fifo: { length: f?.history?.fifo ?? s.history.fifo.length },
+      heap: { length: f?.history?.heap ?? s.history.heap.length },
+    },
+  });
   rows("fifo", fifo, clock);
   rows("heap", order, clock);
   HeapTree.clearHighlight();
@@ -470,6 +506,11 @@ function draw() {
     );
   $("nodeCount").textContent = arr.length + " NODES";
   $("empty").hidden = !!arr.length;
+  if (!arr.length)
+    $("empty").textContent =
+      s.history.fifo.length + s.history.heap.length
+        ? "All patients have been treated."
+        : "Admit a patient to start the tree.";
   const msg = f?.message || "Admit a patient to compare the two systems.";
   $("explanation").textContent =
     (inspection() ? "Inspecting step · " : "") +
@@ -545,8 +586,22 @@ function draw() {
         .join("") +
       "</pre>";
   }
+  const lastFrame = record ? record.frames.length - 1 : 0;
+  const navigation = {
+    prev: !record || index <= 0,
+    next: !record || index >= lastFrame,
+    skip: !record || index >= lastFrame,
+    restart: !record,
+    replay: !record,
+    pause: !playing,
+    live: !inspection(),
+  };
   for (const b of document.querySelectorAll("[data-action]")) {
     const a = b.dataset.action;
+    if (a in navigation) {
+      b.disabled = navigation[a];
+      continue;
+    }
     if (["admit", "heap", "fifo", "both", "undo"].includes(a))
       b.disabled =
         a === "undo"
@@ -555,8 +610,9 @@ function draw() {
             !!auto ||
             (a === "fifo" && !s.fifo.length) ||
             (a === "heap" && !s.heap.length) ||
-            (a === "both" && !s.fifo.length && !s.heap.length);
+            (a === "both" && !s.heap.length);
   }
+  $("fsLive").hidden = !inspection();
   $("trace").innerHTML = (record?.frames || [])
     .map(
       (event, n) =>
@@ -724,8 +780,12 @@ function act(a) {
     close();
     const state = room.state;
     const seen = new Set([...state.fifo, ...state.heap, ...state.history.fifo, ...state.history.heap].map(p => p.name));
-    const unused = rushPatients.filter(p => !seen.has(p[0]));
-    const primary = unused.filter(p => demoPatients.includes(p));
+    // The eight teaching fixtures first, then any extra rush-only sample.
+    const all = [...demoPatients, ...rushPatients].filter(
+      (p, i, list) => list.findIndex((q) => q[0] === p[0]) === i,
+    );
+    const unused = all.filter(p => !seen.has(p[0]));
+    const primary = unused.filter(p => demoPatients.some(d => d[0] === p[0]));
     const pool = primary.length ? primary : unused.length ? unused : demoPatients;
     return operate("admit", pool[Math.floor(Math.random() * pool.length)], "demo");
   }
@@ -763,6 +823,7 @@ function act(a) {
     return live();
   }
   if (a === "autoSkip") {
+    if (!auto) return;
     live();
     if (auto.paused) {
       auto.paused = false;
@@ -812,11 +873,15 @@ function act(a) {
       document.documentElement.requestFullscreen?.().catch(() => {});
     } else if (document.fullscreenElement) document.exitFullscreen();
   }
-  if (a === "full")
-    return document
-      .querySelector(".canvas")
-      .requestFullscreen?.()
-      .catch(() => {});
+  if (a === "full") {
+    const request = document.querySelector(".canvas").requestFullscreen?.();
+    if (request) request.then(() => requestAnimationFrame(draw)).catch(() => {});
+    return;
+  }
+  if (a === "exitFullscreen") {
+    document.exitFullscreen?.();
+    return;
+  }
   if (["plus", "minus", "fit"].includes(a)) {
     zoom =
       a === "fit"
@@ -830,8 +895,8 @@ function act(a) {
   if (record) {
     if (["prev", "next", "pause", "restart", "replay", "skip"].includes(a))
       pause();
-    if (a === "prev") index = Math.max(0, index - 1);
-    if (a === "next") index = Math.min(record.frames.length - 1, index + 1);
+    if (a === "prev") return step(-1);
+    if (a === "next") return step(1);
     if (a === "skip") index = record.frames.length - 1;
     if (a === "restart" || a === "replay") index = 0;
     if (a === "play" || a === "replay") {
@@ -911,6 +976,10 @@ viewport.onpointermove = (e) => {
 };
 viewport.onpointerup = viewport.onpointercancel = () => (drag = null);
 document.onkeydown = (e) => {
+  if (e.key === "Escape" && document.fullscreenElement) {
+    document.exitFullscreen?.();
+    return;
+  }
   if (
     $("dialog").open ||
     e.target.matches("input,select,textarea") ||
@@ -940,6 +1009,8 @@ document.onkeydown = (e) => {
 };
 document.onfullscreenchange = () => {
   if (!document.fullscreenElement) document.body.classList.remove("present");
+  // The tree layout depends on the SVG width, so redraw after the new box size.
+  requestAnimationFrame(draw);
 };
 let restored = false;
 try {
@@ -986,13 +1057,15 @@ if (!restored) {
   } catch {}
   if (!restored) seed(0);
 }
-$("legend").innerHTML = severity
+const legendHTML = severity
   .slice(1)
   .map(
     (v, i) =>
       '<span class="lv' + (i + 1) + '">P' + (i + 1) + " " + v + "</span>",
   )
   .join("");
+$("legend").innerHTML = legendHTML;
+$("fsLegend").innerHTML = legendHTML;
 $("transport").innerHTML =
   [
     ["restart", "Restart"],
@@ -1019,11 +1092,9 @@ $("manual").onchange = (e) => {
   save();
 };
 $("speed").value = prefs.speed;
-$("speed").onchange = (e) => {
-  prefs.speed = +e.target.value;
-  if (playing) play();
-  save();
-};
+$("speed").onchange = (e) => setSpeed(e.target.value);
+$("fsSpeed").value = prefs.speed;
+$("fsSpeed").onchange = (e) => setSpeed(e.target.value);
 $("mode").value = prefs.mode;
 $("motion").checked = prefs.motion;
 document
